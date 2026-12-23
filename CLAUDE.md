@@ -45,6 +45,6 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 - `tick()` -> `step()` in substeps of at most 9 ms for physics, then `build()` extends the course to `dist+VIEW`, then `pose()` draws. `state` (`menu`, `vsmenu`, `count`, `run`, `pause`, `dead`, `over`) gates everything; `vs` is `null` in solo mode.
 - Course generation (`row()`, `truckLine()`) must use the seeded `R()`, never `Math.random()`, and must not depend on per-player state. Otherwise the two players get different courses. Scenery and particles use `Math.random()`.
 - `row()` always keeps one `safe` lane passable and records it in `path`, which the bot, hints and crash recovery rely on.
-- Coordinates: `d` is metres along the course and maps to `z = -d`; lanes 0-2 map to `x = (lane-1)*LANE`. The world stays put while the player and camera advance.
+- Coordinates: `d` is metres along the course. Objects sit at `z = -d` inside the `world` group, which scrolls (`world.position.z = dist`). The player and camera stay near z=0 outside it; the opponent is drawn at `z = -(opp.d - dist)`. Lanes 0-2 map to `x = (lane-1)*LANE`.
 - Models are primitives merged into one vertex-coloured mesh (`MODELS`), pooled with `take()`/`give()`. Materials need the `BEND` define and `onBeforeCompile` hook to follow the curved horizon.
 - Progress is saved in `localStorage` under `kambing-kabur-1`.
