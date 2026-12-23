@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Kambing Kabur: a 3D lane runner (three.js) with a solo mode and a two-player "goat vs farmer" chase over WebSocket. README is in Indonesian; code comments and in-game text are in English.
+
+## Commands
+
+```sh
+npm install
+npm start                      # http://localhost:3000 (PORT overrides)
+docker compose up -d --build   # game + Caddy HTTPS; needs DOMAIN=... in .env
+```
+
+No build step, linter or tests. `server.js` reads and gzips `public/` once at startup, so restart it after every edit, including client files.
+
+To check a change by hand, open `/?debug`: it exposes `window.kambing` (`start`, `move`, `jump`, `slide`, `vsBot`, `get()`, `set({speed,power,runs})`, and `stop()` + `tick(dt)` + `render()` to step frames manually). For multiplayer, open two tabs; an invite link is `#play-CODE`.
+
+Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYERS`.
+
+## Architecture
+
+- `server.js`: static files plus a WebSocket relay at `/live`. No game logic, no persistence.
+- `public/live.js`: client transport. Exposes `window.claude.use('room')`, returning `{ peers, onPeers, presence }`. The game only talks to this interface.
+- `public/index.html`: the whole game (CSS, markup, script), split by `/* ---------- Section ---------- */` comments. Gameplay constants are under **Tuning**.
+
+### Server constraints
+
+- Static files are an explicit allowlist: a new file in `public/` returns 404 until its name is added to the `files` loop (and its extension to `TYPES`).
+- `CSP` blocks new external origins; only Google Fonts is allowed.
+- `__ORIGIN__` in `index.html` is replaced per request.
+- Matches live in one process's memory: run a single instance only. A restart drops live matches.
+
+### Multiplayer
+
+- There are no events, only presence: each client publishes its latest state object, merged by patch (`null` deletes a key), and the server forwards it to others in the same match code (`''` = Quick match). Messages over 4096 bytes close the socket; more than 60 per second are dropped.
+- The server reads only `code`, `k` and `opp` from the state. `view()` hides a playing client's full state from everyone but its opponent.
+- Pairing is a handshake in `netPeers()`: `k:'wait'` -> `inv` -> `acc` -> `k:'play'`. The lower peer id invites and becomes host; the host picks the seed, first role and round number (`rd`; `rdy` means ready for that round).
+- Authority is split: each client decides hits on its own player; the farmer's client decides the catch and result (`res`).
+- `m` (movement) and `s` (last 3 shots, numbered) are positional arrays. Change `netSend`/`useItem` and `netRead` together. `netRead` treats peer data as untrusted: keep passing values through `num()`.
+- New presence keys must be added to `CLEAR`, or they leak into the next match.
+
+### Game loop and course
+
+- `tick()` -> `step()` in substeps of at most 9 ms for physics, then `build()` extends the course to `dist+VIEW`, then `pose()` draws. `state` (`menu`, `vsmenu`, `count`, `run`, `pause`, `dead`, `over`) gates everything; `vs` is `null` in solo mode.
+- Course generation (`row()`, `truckLine()`) must use the seeded `R()`, never `Math.random()`, and must not depend on per-player state. Otherwise the two players get different courses. Scenery and particles use `Math.random()`.
+- `row()` always keeps one `safe` lane passable and records it in `path`, which the bot, hints and crash recovery rely on.
+- Coordinates: `d` is metres along the course and maps to `z = -d`; lanes 0-2 map to `x = (lane-1)*LANE`. The world stays put while the player and camera advance.
+- Models are primitives merged into one vertex-coloured mesh (`MODELS`), pooled with `take()`/`give()`. Materials need the `BEND` define and `onBeforeCompile` hook to follow the curved horizon.
+- Progress is saved in `localStorage` under `kambing-kabur-1`.

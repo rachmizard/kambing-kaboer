@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: kambing-kabur
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz

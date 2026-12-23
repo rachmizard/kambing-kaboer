@@ -1,0 +1,17 @@
+# Runs the game with automatic HTTPS. Put your domain in a file named .env: DOMAIN=game.example.com
+services:
+  game:
+    build: .
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in the .env file}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [game]
+volumes:
+  caddy_data:
