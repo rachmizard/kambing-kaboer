@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
   if (!f) { res.writeHead(404, { ...head, 'Content-Type': TYPES.txt }); return res.end('Not found'); }
   if (req.headers['if-none-match'] === f.tag) { res.writeHead(304, { ETag: f.tag }); return res.end(); }
   const body = gzip && f.gz ? f.gz : f.body;
-  res.writeHead(200, { ...head, 'Content-Type': f.type, ETag: f.tag, 'Cache-Control': 'public, max-age=3600', Vary: 'Accept-Encoding', ...(gzip && f.gz ? { 'Content-Encoding': 'gzip' } : {}), 'Content-Length': body.length });
+  res.writeHead(200, { ...head, 'Content-Type': f.type, ETag: f.tag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...(gzip && f.gz ? { 'Content-Encoding': 'gzip' } : {}), 'Content-Length': body.length });
   res.end(req.method === 'HEAD' ? undefined : body);
 });
 
@@ -87,6 +87,7 @@ wss.on('connection', ws => {
       else { if (players.size >= MAX_PLAYERS) { me = null; return ws.close(4002); } me = { id, ws, state: {}, group: null, told: null }; players.set(id, me); }
       tell(me, { t: 'you', id }); if (me.group !== null) tell(me, { t: 'here', peers: [...groups.get(me.group)].filter(o => o !== me).map(o => [o.id, view(o, me)]) }); return;
     }
+    if (m.t === 'ping') return tell(me, { t: 'pong' });
     if (m.t === 'state' && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) update(me, m.p);
   });
   ws.on('close', () => { clearTimeout(hello); if (!me || me.ws !== ws) return; const p = me; p.ws = null; p.left = setTimeout(() => { leave(p); players.delete(p.id); }, GRACE_MS); });

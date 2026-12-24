@@ -35,7 +35,7 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 
 - There are no events, only presence: each client publishes its latest state object, merged by patch (`null` deletes a key), and the server forwards it to others in the same match code (`''` = Quick match). Messages over 4096 bytes close the socket; more than 60 per second are dropped.
 - The server reads only `code`, `k` and `opp` from the state. `view()` hides a playing client's full state from everyone but its opponent.
-- Pairing is a handshake in `netPeers()`: `k:'wait'` -> `inv` -> `acc` -> `k:'play'`. The lower peer id invites and becomes host; the host picks the seed, first role and round number (`rd`; `rdy` means ready for that round).
+- Pairing is a handshake in `netPeers()`: `k:'wait'` -> `inv` -> `acc` -> `k:'play'`. `k:'away'` means waiting but in another app: nobody may invite that player. The lower peer id invites and becomes host; the host picks the seed, first role and round number (`rd`; `rdy` means ready for that round).
 - Authority is split: each client decides hits on its own player; the farmer's client decides the catch and result (`res`).
 - `m` (movement) and `s` (last 3 shots, numbered) are positional arrays. Change `netSend`/`useItem` and `netRead` together. `netRead` treats peer data as untrusted: keep passing values through `num()`.
 - New presence keys must be added to `CLEAR`, or they leak into the next match.
