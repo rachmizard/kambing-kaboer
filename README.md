@@ -1,6 +1,8 @@
-# Kambing Kabur
+# Berik
 
-Game lari 3D dengan mode **Goat vs farmer** untuk dua pemain. Pemain tidak perlu akun. Tautan undangan cukup.
+"Berik" berarti "kejar" dalam bahasa Sunda. Nama lama game ini Kambing Kabur, dan nama itu masih dipakai di alamat situs.
+
+Game lari 3D dengan mode **Goat vs farmer** untuk dua pemain. Pemain tidak perlu akun. Tautan undangan cukup. Teks game tersedia dalam bahasa Inggris dan Indonesia (gaya Betawi). Ganti lewat tombol **EN/ID** di menu.
 
 Server ini menyajikan game dan meneruskan posisi pemain. Server tidak menyimpan data. Jagung dan skor terbaik tersimpan di browser setiap pemain.
 

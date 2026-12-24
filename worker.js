@@ -1,4 +1,4 @@
-// Kambing Kabur on Cloudflare. Does the same job as server.js: Workers serve the files, one Durable Object holds the live matches.
+// Berik on Cloudflare. Does the same job as server.js: Workers serve the files, one Durable Object holds the live matches.
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_BYTES, createRelay } from './relay.js';
 

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Kambing Kabur: a 3D lane runner (three.js) with a solo mode and a two-player "goat vs farmer" chase over WebSocket. README is in Indonesian; code comments and in-game text are in English.
+Berik (formerly Kambing Kabur; the old name stays in the deploy URL, service names, save key, `window.kambing` and mod format): a 3D lane runner (three.js) with a solo mode and a two-player "goat vs farmer" chase over WebSocket. README is in Indonesian; code comments are in English; in-game text is in English and Indonesian (casual Betawi, lo/gue).
 
 ## Commands
 
@@ -57,4 +57,5 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 - Character mods (**Character mods** section, `public/mods/*.json`, format in README) follow the open/closed principle: a new farmer or goat is a new file plus its id in `mods/index.json`. Never special-case a mod id in code. Extend the tables instead: `SHAPES` (shape types), `KINDS` (characters: colour groups, hideable pieces, own `options`, slots, `pick`/`choose`; a new kind also needs its looks in `CAST` and a picker in the menu), `manPieces` and `goatPieces` (what they are made of), `manBodies`, `goatHorns`, `goatFurs`.
 - `readMod()` treats a mod as untrusted: strict checks, triangle count before building, then bounds per slot. The stock farmer and the five `SKINS` goats go through the same `putOn()` as mods. In `CAST.goat` stock goats have number ids (saved in `save.skin` and `save.own`), mods have string ids and are free. The scarf ends move every frame, so they are one lasting mesh (`goatEnds`) in its own group, which `goatTie()` only recolours. `putOn()` swaps only the mesh directly on each joint, because the next joint hangs on the same group. `wear()` runs in `fresh()`, never during a run.
 - Colour group, piece, slot and shape names are a public format (`"kambing": 1`): do not rename them.
+- All on-screen text goes through the **Language** section: the English string is the key, `ID` holds the Indonesian one. Use `txt(id,key,values)` for text that stays on screen, `T()` or `say()` for the rest, and add every new string to `ID`. Never build sentences by joining pieces; use `{x}` values.
 - Progress is saved in `localStorage` under `kambing-kabur-1`.

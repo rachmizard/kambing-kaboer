@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kambing Kabur</title>
+<title>Berik</title>
 <meta name="description" content="A goat escaped. Run through the kampung, or play goat vs farmer with a friend.">
-<meta property="og:title" content="Kambing Kabur">
+<meta property="og:title" content="Berik">
 <meta property="og:description" content="One runs, one chases. Open the link to play goat vs farmer.">
 <meta property="og:image" content="__ORIGIN__/cover.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -39,7 +39,7 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 
 <style>
 #menu{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
-#menu h1{font-size:clamp(40px,13vw,68px);line-height:.95;margin:clamp(34px,7vh,70px) 0 0;color:var(--cream);text-shadow:0 5px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -1px 0 var(--ink),-2px -1px 0 var(--ink)}
+#menu h1{font-size:clamp(56px,19vw,104px);line-height:.95;margin:clamp(34px,7vh,70px) 0 0;color:var(--cream);text-shadow:0 5px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -1px 0 var(--ink),-2px -1px 0 var(--ink)}
 #menu .low{width:min(100%,400px);background:var(--cream);border-radius:26px;padding:12px 14px 20px;box-shadow:0 7px 0 rgba(58,23,48,.35)}
 .pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center}
 .pick button svg{width:26px;height:26px}
@@ -53,7 +53,7 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 @media(max-height:560px){#menu h1{margin-top:8px;font-size:36px}#menu .keys{display:none}#menu .low{padding-bottom:14px}}
 </style>
 <section class="ui" id="menu">
-  <h1>Kambing<br>Kabur</h1>
+  <h1>Berik</h1>
   <div class="low">
     <div class="pick">
       <button id="prev" aria-label="Previous goat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -147,8 +147,15 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 .sheet .alt{display:block;margin:12px auto 0;font-weight:800;text-decoration:underline;text-underline-offset:4px}
 #over{place-items:end center}
 </style>
-<section class="ui sheet" id="paused" hidden><div><h2>Paused</h2><p id="pnote">The farmer is catching his breath.</p><button class="go" id="resume">Keep running</button><button class="alt" id="quit">End this run</button></div></section>
+<section class="ui sheet" id="paused" hidden><div><h2>Paused</h2><p id="pnote">Catch your breath.</p><button class="go" id="resume">Keep running</button><button class="alt" id="quit">End this run</button></div></section>
 <section class="ui sheet" id="over" hidden><div><h2 id="why">Caught!</h2><div class="num" id="fscore">0</div><p id="fbest"></p><p id="fcorn"></p><button class="go" id="again">Run again</button><button class="alt" id="home">Choose a goat</button></div></section>
+
+<style>
+#lang{position:fixed;top:max(8px,env(safe-area-inset-top));right:62px;display:flex;align-items:center;font-size:14px;font-weight:800;line-height:1;padding:0}
+#lang span{padding:7px 9px;background:var(--cream);color:var(--ink)}#lang span:first-child{border-radius:10px 0 0 10px}#lang span:last-child{border-radius:0 10px 10px 0}
+#lang .on{background:var(--ink);color:var(--cream)}
+</style>
+<button id="lang" hidden><span>EN</span><span>ID</span></button>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="corn" viewBox="0 0 24 24"><path d="M12 1c4 0 6 5 6 10s-2 9-6 9-6-4-6-9S8 1 12 1z" fill="#ffc928" stroke="#3a1730" stroke-width="1.6"/><path d="M9 4v14M12 2v17M15 4v14M7 8h10M6.500 12h11M7 16h10" stroke="#d98f0a" stroke-width="1.100"/><path d="M12 23C6 22 3 17 3.500 10c4 2 7 6 8.500 11 1.500-5 4.500-9 8.500-11C21 17 18 22 12 23z" fill="#4faa3c" stroke="#3a1730" stroke-width="1.600" stroke-linejoin="round"/></symbol></svg>
 
@@ -157,7 +164,6 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 <script>
 {
 const $=id=>document.getElementById(id);
-if(!window.THREE){ $('gnote').textContent='The 3D library did not load. Check the connection and reopen.'; throw new Error('three.js missing'); }
 
 /* ---------- Tuning: change these to change how the game feels ---------- */
 const LANE=2.1, START_SPEED=13, MAX_SPEED=29, ACCEL=.17, GRAVITY=38, JUMP=11.6, SPRING_JUMP=17,
@@ -181,6 +187,46 @@ const KEY='kambing-kabur-1';
 let save={bank:0,best:0,own:[0],skin:0,mute:false,runs:0,man:'stock'}; // skin: number of a stock goat or id of a goat mod, man: id of the farmer's look
 try{ Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 const store=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(save)); }catch(e){} };
+
+/* ---------- Language. The English text is the key; ID holds the Indonesian (Betawi, lo/gue) version. {x} is filled in from the values. ---------- */
+const ID={
+  // menu
+  'Previous goat':'Kambing sebelumnya','Next goat':'Kambing berikutnya','Loading the kampung…':'Bentar, kampungnya lagi disiapin…',
+  'The 3D library did not load. Check the connection and reopen.':'Pustaka 3D-nya kagak kebuka. Cek internet lo, terus buka lagi.',
+  'Run':'Gas!','Unlock':'Buka','Goat vs farmer':'Kambing vs petani','Swipe left or right to dodge, up to jump, down to slide. Arrow keys work too.':'Geser kiri kanan buat ngeles, ke atas buat lompat, ke bawah buat nyelosor. Tombol panah juga bisa.',
+  'Best run {n}':'Rekor lo {n}','Ready to escape':'Udah siap kabur','{n} corn to unlock, you have {b}':'Butuh {n} jagung, lo baru punya {b}','Turn sound on':'Nyalain suara','Turn sound off':'Matiin suara',
+  // goat vs farmer menu
+  'Who are you?':'Lo jadi siapa?','Goat':'Kambing','Farmer':'Petani','Escape for 75 seconds. Drop banana peels.':'Kabur 75 detik. Tebarin kulit pisang.','Catch the goat. Throw your sandals.':'Tangkep kambingnya. Timpuk pake sendal.',
+  'Previous farmer':'Petani sebelumnya','Next farmer':'Petani berikutnya','Play with a friend':'Main bareng temen','Play the computer':'Lawan komputer','Match code':'Kode main','Join':'Ikut','Invite link':'Link undangan',
+  'Copy link':'Salin link','Copied':'Udah disalin','Copy it above':'Salin di atas','Quick match':'Cari lawan','Enter a code':'Masukin kode','Back':'Balik',
+  'Tap the screen to use your item. Collect 8 corn to get another.':'Ketuk layar buat pake barang lo. Kumpulin 8 jagung biar dapet lagi.',
+  'You are invited!':'Lo diajak main!','Join match':'Ikut main','Pick a side if you like, then join match {c}.':'Pilih dulu mau jadi siapa kalo mau, terus ikut main {c}.',
+  'A match code has 5 letters or numbers. Check it and try again.':'Kode main isinya 5 huruf atau angka. Cek lagi, terus coba lagi.','Connecting':'Nyambungin',
+  'The game server did not answer. Check your connection and try again. You can still play the computer.':'Servernya kagak nyaut. Cek internet lo, terus coba lagi. Lo tetep bisa lawan komputer.',
+  'Joining match {c}. Waiting for your friend to be on the waiting screen.':'Masuk ke {c}. Nungguin temen lo buka layar tunggu.','Send this link, then come back and keep this screen open.':'Kirim link ini, terus balik lagi ke sini. Layarnya jangan ditutup.',
+  'Looking for anyone who also tapped Quick match.':'Lagi nyari orang yang juga mencet Cari lawan.','Player found!':'Dapet lawan!','Chase me in Berik! {u} (match code {c})':'Berik gue kalo bisa! {u} (kode main {c})',
+  // during a run
+  'Pause':'Jeda','Corn magnet':'Magnet jagung','Spring hooves':'Kaki per','Shield':'Tameng','Double score':'Skor dobel','Shield used':'Tameng kepake','Watch out!':'Awas!',
+  'Swipe left':'Geser kiri','Left arrow':'Panah kiri','Swipe up to jump':'Geser atas buat lompat','Up arrow to jump':'Panah atas buat lompat','Swipe down to slide':'Geser bawah buat nyelosor','Down arrow to slide':'Panah bawah buat nyelosor',
+  '{n} of {m}':'{n} dari {m}','Farmer {n} m behind':'Petani {n} m di belakang','Goat {n} m ahead':'Kambing {n} m di depan','Banana peel':'Kulit pisang','Sandal':'Sendal',
+  'Sandal!':'Awas sendal!','Ouch!':'Aduh!','Sandal hit!':'Kena sendal!','Slipped!':'Kepleset!','Run!':'Kabur!','Catch the goat!':'Berik kambingnya!','The farmer tripped!':'Petaninya kesandung!','The goat tripped!':'Kambingnya kesandung!',
+  // pause and results
+  'Paused':'Jeda dulu','Catch your breath.':'Tarik napas dulu.','Your friend is still running!':'Temen lo masih lari, noh!','The other player is still running!':'Lawan lo masih lari, noh!','Keep running':'Lanjut lari','End this run':'Udahan',
+  'Caught!':'Ketangkep!','Back so soon?':'Lah, udahan?','Tangled in laundry!':'Nyangkut di jemuran!','Bajaj beats goat!':'Kambing kalah ama bajaj!','Tripped!':'Kesandung!','Bonk!':'Kejedot!','Aduh!':'Aduh!','New best!':'Rekor baru!','Best {n}':'Rekor {n}','{n} corn collected, {b} in the barn':'Dapet {n} jagung, {b} di lumbung','{n} corn added to the barn':'{n} jagung masuk lumbung',
+  'Run again':'Gas lagi','Choose a goat':'Pilih kambing','Connection lost':'Koneksi putus','You caught the goat!':'Kambingnya ketangkep!','The goat got away!':'Yah, kambingnya lolos!','You escaped!':'Lo lolos!',
+  'You against your friend. This chase lasted {n} seconds.':'Lo lawan temen lo. Kejar-kejarannya {n} detik.','You against another player. This chase lasted {n} seconds.':'Lo lawan pemain lain. Kejar-kejarannya {n} detik.','You against the computer. This chase lasted {n} seconds.':'Lo lawan komputer. Kejar-kejarannya {n} detik.',
+  'Reconnect':'Sambungin lagi','Find another player':'Cari lawan lain','Swap roles':'Tukeran peran','Leave':'Cabut','Waiting for friend':'Nungguin temen','Waiting for player':'Nungguin lawan','Your friend left the game.':'Temen lo cabut.','The other player left the game.':'Lawan lo cabut.'};
+if(save.lang!=='id'&&save.lang!=='en') save.lang=/^(id|in|su|jv)\b/i.test(navigator.language||'')?'id':'en';
+const fmt=n=>n.toLocaleString(save.lang==='id'?'id-ID':'en-US');
+const T=(k,v)=>{ const s=save.lang==='id'&&ID[k]||k; return v?s.replace(/\{(\w+)\}/g,(_,n)=>typeof v[n]==='number'?fmt(v[n]):v[n]):s; };
+// Text that stays on screen goes through txt(), which remembers it so a language change can write it again.
+const texts=new Map(), attrs=[], txt=(id,k,v)=>{ const el=$(id); texts.set(el,[k,v]); el.textContent=T(k,v); };
+{ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); while(w.nextNode()){ const n=w.currentNode, k=n.data.trim(); if(Object.hasOwn(ID,k)&&n.parentNode.closest('.ui')) texts.set(n,[k]); }
+  for(const el of document.querySelectorAll('.ui [aria-label],.ui [placeholder]')) for(const a of ['aria-label','placeholder']) if(Object.hasOwn(ID,el.getAttribute(a)||'')) attrs.push([el,a,el.getAttribute(a)]); }
+function retext(){ document.documentElement.lang=save.lang; for(const [el,[k,v]] of texts) el.textContent=T(k,v); for(const [el,a,k] of attrs) el.setAttribute(a,T(k));
+  const b=$('lang'), id=save.lang==='id'; b.children[0].classList.toggle('on',!id); b.children[1].classList.toggle('on',id); b.setAttribute('aria-label',id?'Bahasa: Indonesia. Switch to English':'Language: English. Ganti ke Bahasa Indonesia'); }
+retext();
+if(!window.THREE){ txt('gnote','The 3D library did not load. Check the connection and reopen.'); throw new Error('three.js missing'); }
 
 /* ---------- Renderer, with the world bending away over the horizon ---------- */
 THREE.ShaderChunk.project_vertex=`
@@ -1007,13 +1053,13 @@ function fresh(){ wear();
   dist=vs&&vs.role==='goat'?HEAD_START:0; speed=START_SPEED; rowAt=vs?46:26; rowN=0; safe=1; busy=[-99,-99,-99]; nextPower=150; side=[-74,-70]; streetAt=-80; poleAt=-84; flagAt=-62; gateAt=260;
   Object.assign(P,{x:0,y:0,vy:0,lane:1,from:1,ground:true,slide:0,safe:0,roll:0}); score=0;got=0;chase=0;power={};manZ=9;shake=0;deadT=0;hintN=0;streak=0; build();
 }
-const say=(t,s=1.4)=>{ $('say').textContent=t; $('say').classList.add('on'); sayT=s; };
-const show=id=>{ for(const s of ['menu','vs','hud','paused','over']) $(s).hidden=!(s===id||(s==='hud'&&(id==='paused'))); };
+const say=(t,s=1.4)=>{ $('say').textContent=T(t); $('say').classList.add('on'); sayT=s; };
+const show=id=>{ for(const s of ['menu','vs','hud','paused','over']) $(s).hidden=!(s===id||(s==='hud'&&(id==='paused'))); $('lang').hidden=id!=='menu'&&id!=='vs'; };
 function start(){ audio(); vs=null; hudMode(); fresh(); state='run'; swing=0; manZ=4.4; chase=0; P.t=0; build(); show('hud'); bleat(.5); beat=0; hud(true); }
 function menu(){ vs=null; state='menu'; fresh(); swing=0; show('menu'); shop(); }
 function end(msg,t){ if(state!=='run') return; if(vs) return vsHit(t); state='dead'; deadT=0; why=msg; shake=calm?0:.5; sfx.crash(); puff(16,P.x,P.y+.8,-dist-.6,['#fff6df','#ffc928','#e0342b']); }
 function results(){ const s=Math.floor(score), rec=s>save.best; save.best=Math.max(s,save.best); save.bank+=got; save.runs++; store(); state='over';
-  $('why').textContent=why; $('fscore').textContent=s.toLocaleString('en-US'); $('fbest').textContent=rec?'New best!':'Best '+save.best.toLocaleString('en-US'); $('fcorn').textContent=got+' corn collected, '+save.bank.toLocaleString('en-US')+' in the barn'; show('over'); }
+  txt('why',why); $('fscore').textContent=fmt(s); txt('fbest',rec?'New best!':'Best {n}',{n:save.best}); txt('fcorn','{n} corn collected, {b} in the barn',{n:got,b:save.bank}); show('over'); }
 function move(k){ if(state!=='run') return; const n=clamp(P.lane+k,0,2); if(n===P.lane) return; P.from=P.lane; P.lane=n; hiss(ac?.currentTime||0,.08,2500,.12); }
 function jump(){ if(state!=='run') return; if(P.ground||P.coyote>0){ P.vy=power.spring>0?SPRING_JUMP:JUMP; P.ground=false; P.coyote=0; P.slide=0; P.want=0; sfx.jump(); puff(5,P.x,P.y+.1,-dist,['#e8d2b0','#fff6df'],1.6); } else P.want=.14; }
 function slide(){ if(state!=='run') return; if(!P.ground) P.vy=-22; P.slide=SLIDE_TIME; P.want=0; sfx.slide(); }
@@ -1030,7 +1076,7 @@ function step(dt){
     if(t.M!==undefined){ const c=t.M+Math.min(48,t.M-dist)*.5; t.d0=c-1.1; t.d1=c+1.1; }
     if(t.gone||t.d0>dist+.55||t.d1<dist-.4) continue;
     const off=Math.abs(P.x-t.x); if(off>1.2) continue;
-    if(t.power){ if(off<1.1&&P.y<t.y1+1){ t.gone=1; t.m.visible=false; power[t.power]=t.power==='shield'?1:POWER_TIME; say(POWERS[t.power]+'!',1.1); sfx.power(); puff(12,t.x,1.2,-t.d0,['#ffd23f','#fff','#e0342b']); } continue; }
+    if(t.power){ if(off<1.1&&P.y<t.y1+1){ t.gone=1; t.m.visible=false; power[t.power]=t.power==='shield'?1:POWER_TIME; say(T(POWERS[t.power])+'!',1.1); sfx.power(); puff(12,t.x,1.2,-t.d0,['#ffd23f','#fff','#e0342b']); } continue; }
     const top=t.ramp?t.y1*clamp((dist+.45-t.d0)/(t.d1-t.d0),0,1):t.y1;
     if(P.y>=top-.55&&t.y1>1.5&&t.y0===0){ floor=Math.max(floor,top); continue; }
     if(P.y>=top-.3||P.y+h<=t.y0+.12) continue;
@@ -1214,7 +1260,7 @@ function pose(dt){
   const pitch=Math.asin(camera.getWorldDirection(V).y), u=sky.material.uniforms; u.h.value=.5-.5*Math.tan(pitch)/Math.tan(camera.fov*Math.PI/360)-.055*e; u.asp.value=asp; u.px.value=camX*.012+bend.value.x*-60;
   sun.position.set(-11,22,-10+(e<.5?0:6)); sun.target.position.set(0,0,-11*e); setDay(dist);
 }
-let hudT=0; function hud(force){ hudT++; if(!force&&hudT%4) return; if(vs) return vsHud(); $('score').textContent=Math.floor(score).toLocaleString('en-US'); $('cobs').textContent=got; const ks=Object.keys(power), el=$('pows'); if(el.dataset.k!==ks.join()){ el.dataset.k=ks.join(); el.innerHTML=ks.map(k=>`<div>${POWERS[k]}${k==='shield'?'':'<i></i>'}</div>`).join(''); } ks.forEach((k,i)=>{ const b=el.children[i].querySelector('i'); if(b) b.style.transform=`scaleX(${clamp(power[k]/POWER_TIME,0,1)})`; }); }
+let hudT=0; function hud(force){ hudT++; if(!force&&hudT%4) return; if(vs) return vsHud(); $('score').textContent=fmt(Math.floor(score)); $('cobs').textContent=got; const ks=Object.keys(power), el=$('pows'); if(el.dataset.k!==ks.join()){ el.dataset.k=ks.join(); el.innerHTML=ks.map(k=>`<div>${T(POWERS[k])}${k==='shield'?'':'<i></i>'}</div>`).join(''); } ks.forEach((k,i)=>{ const b=el.children[i].querySelector('i'); if(b) b.style.transform=`scaleX(${clamp(power[k]/POWER_TIME,0,1)})`; }); }
 function tick(dt){
   if(vs) vsTick(dt);
   if(state==='menu'||state==='vsmenu') warm();
@@ -1234,13 +1280,13 @@ addEventListener('resize',size);
 /* ---------- Goat picker ---------- */
 let at=save.skin; // the goat on show, which may still be locked
 const owned=()=>!lookOf('goat').cost||save.own.includes(at); // goat mods are free
-function shop(){ const s=lookOf('goat'), own=owned(), b=$('play'); $('gname').textContent=s.name; $('gnote').textContent=own?(save.best?'Best run '+save.best.toLocaleString('en-US'):'Ready to escape'):s.cost.toLocaleString('en-US')+' corn to unlock, you have '+save.bank.toLocaleString('en-US');
-  b.textContent=own?'Run':'Unlock'; b.toggleAttribute('data-buy',!own); b.disabled=!own&&save.bank<s.cost; $('tovs').hidden=!own; }
+function shop(){ const s=lookOf('goat'), own=owned(), b=$('play'); $('gname').textContent=s.name; txt('gnote',own?(save.best?'Best run {n}':'Ready to escape'):'{n} corn to unlock, you have {b}',{n:own?save.best:s.cost,b:save.bank});
+  txt('play',own?'Run':'Unlock'); b.toggleAttribute('data-buy',!own); b.disabled=!own&&save.bank<s.cost; $('tovs').hidden=!own; }
 function turn(k){ at=nextLook('goat',k); wear(); shop(); if(owned()){ save.skin=at; store(); } audio(); bleat(.25,lookOf('goat').voice); }
 $('prev').onclick=()=>turn(-1); $('next').onclick=()=>turn(1);
 $('play').onclick=()=>{ audio(); if(!owned()){ const {cost}=lookOf('goat'); if(save.bank<cost) return; save.bank-=cost; save.own.push(at); save.skin=at; store(); shop(); sfx.power(); return; } start(); };
 $('again').onclick=()=>vs?vsAgain():start(); $('home').onclick=()=>vs?vsMenu():menu();
-const pause=()=>{ if(state!=='run') return; $('pnote').textContent=vs?.net?'Your friend is still running!':'The farmer is catching his breath.'; if(!vs?.net) state='pause'; show('paused'); }, resume=()=>{ audio(); if(state==='pause') state='run'; if(state==='run') show('hud'); };
+const pause=()=>{ if(state!=='run') return; txt('pnote',vs?.net?(net.code?'Your friend is still running!':'The other player is still running!'):'Catch your breath.'); if(!vs?.net) state='pause'; show('paused'); }, resume=()=>{ audio(); if(state==='pause') state='run'; if(state==='run') show('hud'); };
 $('pause').onclick=pause; $('resume').onclick=resume; $('quit').onclick=()=>{ if(vs) return vsMenu(); why='Back so soon?'; deadT=1; results(); };
 let hidAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hidAt=Date.now(); if(!vs?.net) pause(); } else if(vs?.net&&state!=='over'&&Date.now()-hidAt>4000) vsEnd('lost'); });
 
@@ -1265,7 +1311,7 @@ const num=(v,a,b,d=0)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):d;
 const vsSpeed=(role,t,slow,gap)=>(15+8*Math.min(1,t/VS_TIME))*(slow>0?1-.72*(slow/SLOW):1)*(role==='man'?1.012+clamp((gap-24)/220,0,.16):1);
 const gapNow=()=>vs.role==='goat'?dist-vs.opp.d:vs.opp.d-dist;
 function hudMode(){ $('race').hidden=$('use').hidden=!vs; }
-function vsMenu(){ netQuit(); setHash(''); vs=null; hudMode(); state='menu'; fresh(); state='vsmenu'; swing=0; soloX=0; $('vsnote').textContent='Tap the screen to use your item. Collect 8 corn to get another.'; $('friend').disabled=false; $('friend').textContent='Play with a friend'; $('vstitle').textContent='Who are you?'; guest=''; chose=true; panel(false); $('codeform').hidden=true; paint(); show('vs'); }
+function vsMenu(){ netQuit(); setHash(''); vs=null; hudMode(); state='menu'; fresh(); state='vsmenu'; swing=0; soloX=0; note('Tap the screen to use your item. Collect 8 corn to get another.'); $('friend').disabled=false; txt('friend','Play with a friend'); txt('vstitle','Who are you?'); guest=''; chose=true; panel(false); $('codeform').hidden=true; paint(); show('vs'); }
 let guest='', chose=true; // guest: the code of an invite link that was opened. chose: false until an invited player picks a side.
 function paint(){ $('rgoat').setAttribute('aria-pressed',chose&&want==='goat'); $('rman').setAttribute('aria-pressed',chose&&want==='man'); }
 function role(r){ want=r; chose=true; paint(); if(net.on) send({pref:r}); }
@@ -1277,9 +1323,9 @@ function vsStart(r,seed,online){
   vs={role:r,seed,net:online,t:0,slow:0,st:0,ammo:1,corn:0,shotN:0,out:[],res:null,ready:3.2,opp:{d:r==='goat'?0:HEAD_START,x:0,y:0,vy:0,v:0,lane:1,aim:0,ground:true,slide:false,slow:0,st:0,ammo:1,next:6,sl:0,err:0}};
   state='count'; fresh(); swing=0; P.t=0; build(); hudMode(); show('hud'); vsHud(); beat=0; danger.visible=false;
 }
-function vsHud(){ if(!vs) return; const left=Math.max(0,Math.ceil(VS_TIME-vs.t)), g=Math.max(0,gapNow()); $('score').textContent=(left/60|0)+':'+String(left%60).padStart(2,'0'); $('cobs').textContent=vs.corn+' of '+AMMO_CORN;
-  $('gap').textContent=vs.role==='goat'?'Farmer '+Math.round(g)+' m behind':'Goat '+Math.round(g)+' m ahead'; $('near').style.transform=`scaleX(${clamp(1-g/36,.02,1)})`; if($('pows').firstChild) { $('pows').textContent=''; $('pows').dataset.k=''; }
-  $('use').textContent=LABEL[vs.role]+' '+vs.ammo; $('use').disabled=!vs.ammo; }
+function vsHud(){ if(!vs) return; const left=Math.max(0,Math.ceil(VS_TIME-vs.t)), g=Math.max(0,gapNow()); $('score').textContent=(left/60|0)+':'+String(left%60).padStart(2,'0'); $('cobs').textContent=T('{n} of {m}',{n:vs.corn,m:AMMO_CORN});
+  $('gap').textContent=T(vs.role==='goat'?'Farmer {n} m behind':'Goat {n} m ahead',{n:Math.round(g)}); $('near').style.transform=`scaleX(${clamp(1-g/36,.02,1)})`; if($('pows').firstChild) { $('pows').textContent=''; $('pows').dataset.k=''; }
+  $('use').textContent=T(LABEL[vs.role])+' '+vs.ammo; $('use').disabled=!vs.ammo; }
 $('use').onclick=()=>useItem();
 function vsCorn(){ if(++vs.corn>=AMMO_CORN){ vs.corn=0; if(vs.ammo<3){ vs.ammo++; sfx.power(); } } }
 function shoot(kind,x,d,v,mine){ const m=take(kind); m.castShadow=true; shots.push({kind,m,x,d,v,mine,t:0}); }
@@ -1321,17 +1367,17 @@ function vsTick(dt){
 function vsEnd(res){ if(!vs||state==='over') return; vs.res=res; const won=res==='lost'?null:(res==='caught')===(vs.role==='man'); if(won!==null) tally[won?'me':'opp']++;
   state='over'; deadT=0; swing=1; danger.visible=false; save.bank+=got; save.runs++; store(); if(res==='caught'){ sfx.crash(); puff(18,P.x,1,-dist-1,['#fff6df','#ffc928','#e0342b']); } else sfx.power();
   if(vs.net&&vs.role==='man') send({res:[net.rd,res]}); const you=vs.role==='man', who=vs.net?'friend':'computer';
-  $('why').textContent=res==='lost'?'Connection lost':res==='caught'?(you?'You caught the goat!':'Caught!'):(you?'The goat got away!':'You escaped!');
-  const t=Math.min(VS_TIME,Math.round(vs.t)); $('fscore').textContent=tally.me+' : '+tally.opp; $('fbest').textContent='You against '+(vs.net?'your friend':'the computer')+'. This chase lasted '+t+' seconds.'; $('fcorn').textContent=got+' corn added to the barn';
-  $('again').textContent=res==='lost'?(net.code?'Reconnect':'Find another player'):'Swap roles'; $('again').disabled=false; $('home').textContent='Leave'; show('over'); }
-{ const old=results; results=()=>{ $('again').textContent='Run again'; $('again').disabled=false; $('home').textContent='Choose a goat'; old(); }; }
+  txt('why',res==='lost'?'Connection lost':res==='caught'?(you?'You caught the goat!':'Caught!'):(you?'The goat got away!':'You escaped!'));
+  const t=Math.min(VS_TIME,Math.round(vs.t)); $('fscore').textContent=tally.me+' : '+tally.opp; txt('fbest',vs.net?net.code?'You against your friend. This chase lasted {n} seconds.':'You against another player. This chase lasted {n} seconds.':'You against the computer. This chase lasted {n} seconds.',{n:t}); txt('fcorn','{n} corn added to the barn',{n:got});
+  txt('again',res==='lost'?(net.code?'Reconnect':'Find another player'):'Swap roles'); $('again').disabled=false; txt('home','Leave'); show('over'); }
+{ const old=results; results=()=>{ txt('again','Run again'); $('again').disabled=false; txt('home','Choose a goat'); old(); }; }
 function vsAgain(){ audio(); const next=vs.role==='goat'?'man':'goat'; if(!vs.net) return vsStart(next,Math.random()*1e9|0,false); if(vs.res==='lost'){ const c=net.code; vsMenu(); return findFriend(c); }
-  $('again').disabled=true; $('again').textContent='Waiting for friend'; net.swap=!net.swap; net.rd++; const u={rdy:net.rd,res:null,m:null,s:null}; if(net.host){ u.rd=net.rd; u.seed=net.seed=Math.random()*1e9|0; } send(u); netPeers(); }
+  $('again').disabled=true; txt('again',net.code?'Waiting for friend':'Waiting for player'); net.swap=!net.swap; net.rd++; const u={rdy:net.rd,res:null,m:null,s:null}; if(net.host){ u.rd=net.rd; u.seed=net.seed=Math.random()*1e9|0; } send(u); netPeers(); }
 
 /* ---------- Live connection. Everything travels as presence: my latest state, sent to whoever has the page open. ---------- */
 const net={room:null,on:false,phase:'off',me:'',opp:'',host:false,rd:0,seed:0,swap:false,first:'goat',lat:60,heard:0,hisTs:0,seen:0,clock:0,code:'',gotAt:0,base:null,turn:0};
 const send=p=>{ if(net.room) net.room.presence(p).catch(()=>{}); };
-const note=t=>$('vsnote').textContent=t;
+const note=(k,v)=>txt('vsnote',k,v);
 const CLEAR={k:null,inv:null,acc:null,opp:null,rd:null,rdy:null,seed:null,res:null,m:null,s:null,first:null,code:null};
 function netQuit(){ if(net.phase!=='off') send(CLEAR); net.phase='off'; net.on=false; net.opp=''; net.code=''; }
 // A player who is in another app is 'away': still in the group, but nobody can start a match with them.
@@ -1344,19 +1390,20 @@ const hashCode=()=>location.hash.startsWith('#play-')?cleanCode(location.hash.sl
 function setHash(c){ try{ if(hashCode()!==c) location.hash=c?'play-'+c.toLowerCase():''; }catch(e){} }
 function myCode(){ // the same link stays valid for an hour, so switching apps to share it is safe
   if(save.code&&Date.now()-save.codeAt<36e5) return save.code; const a=crypto.getRandomValues(new Uint8Array(5)); save.code=[...a].map(n=>ABC[n%ABC.length]).join(''); save.codeAt=Date.now(); store(); return save.code; }
-function invited(c){ vsMenu(); setHash(c); if(c===save.code) return findFriend(c); guest=c; chose=false; paint(); panel(false); $('vstitle').textContent='You are invited!'; $('friend').textContent='Join match'; $('vsnote').textContent='Pick a side if you like, then join match '+c+'.'; }
+function invited(c){ vsMenu(); setHash(c); if(c===save.code) return findFriend(c); guest=c; chose=false; paint(); panel(false); txt('vstitle','You are invited!'); txt('friend','Join match'); note('Pick a side if you like, then join match {c}.',{c}); }
 addEventListener('hashchange',()=>{ const c=hashCode(); if(c&&c!==net.code&&c!==guest&&state!=='run'&&state!=='count') invited(c); });
 $('quick').onclick=()=>findFriend(''); $('hascode').onclick=()=>{ $('codeform').hidden=!$('codeform').hidden; if(!$('codeform').hidden) $('codein').focus(); };
 $('codeform').onsubmit=e=>{ e.preventDefault(); const c=cleanCode($('codein').value.trim()); if(c) findFriend(c); else note('A match code has 5 letters or numbers. Check it and try again.'); };
 $('link').onclick=()=>$('link').select();
-$('copy').onclick=async()=>{ let ok=false; try{ await navigator.clipboard.writeText($('link').value); ok=true; }catch(e){ $('link').focus(); $('link').select(); try{ ok=document.execCommand('copy'); }catch(e){} } $('copy').textContent=ok?'Copied':'Copy it above'; setTimeout(()=>$('copy').textContent='Copy link',1800); };
+$('copy').onclick=async()=>{ let ok=false; try{ await navigator.clipboard.writeText($('link').value); ok=true; }catch(e){ $('link').focus(); $('link').select(); try{ ok=document.execCommand('copy'); }catch(e){} } txt('copy',ok?'Copied':'Copy it above'); setTimeout(()=>txt('copy','Copy link'),1800); };
+const share=()=>{ $('wa').href='https://wa.me/?text='+encodeURIComponent(T('Chase me in Berik! {u} (match code {c})',{u:$('link').value,c:$('invcode').textContent})); };
 async function findFriend(code=''){
-  audio(); net.code=code; const joining=!!code&&code!==save.code; $('friend').disabled=true; $('friend').textContent='Connecting'; note('Connecting');
-  const fail=()=>{ net.on=false; net.phase='off'; panel(false); $('friend').disabled=false; $('friend').textContent=guest?'Join match':'Play with a friend'; note('The game server did not answer. Check your connection and try again. You can still play the computer.'); };
+  audio(); net.code=code; const joining=!!code&&code!==save.code; $('friend').disabled=true; txt('friend','Connecting'); note('Connecting');
+  const fail=()=>{ net.on=false; net.phase='off'; panel(false); $('friend').disabled=false; txt('friend',guest?'Join match':'Play with a friend'); note('The game server did not answer. Check your connection and try again. You can still play the computer.'); };
   if(!net.room){ let room=null; try{ room=window.claude?.use?await Promise.race([claude.use('room'),new Promise(r=>setTimeout(r,15000,null))]):null; }catch(e){} if(!room) return fail(); net.room=room; room.onPeers(netPeers,()=>{ net.room=null; if(vs?.net) vsEnd('lost'); else if(net.on) fail(); }); }
   if(state!=='vsmenu'||net.code!==code) return; net.on=true; net.phase='wait'; net.opp=''; tally.me=tally.opp=0; panel(true,!!code&&!joining);
-  if(code&&!joining){ const u=PAGE+'#play-'+code.toLowerCase(); $('invcode').textContent=code; $('link').value=u; $('wa').href='https://wa.me/?text='+encodeURIComponent('Race me in Kambing Kabur! '+u+' (match code '+code+')'); }
-  note(joining?'Joining match '+code+'. Waiting for your friend to be on the waiting screen.':code?'Send this link, then come back and keep this screen open.':'Looking for anyone who also tapped Quick match.');
+  if(code&&!joining){ const u=PAGE+'#play-'+code.toLowerCase(); $('invcode').textContent=code; $('link').value=u; share(); }
+  note(joining?'Joining match {c}. Waiting for your friend to be on the waiting screen.':code?'Send this link, then come back and keep this screen open.':'Looking for anyone who also tapped Quick match.',{c:code});
   setHash(code); send({...CLEAR,k:waiting(),code,pref:chose?want:'any'}); netPeers(); }
 $('friend').onclick=()=>findFriend(guest||myCode());
 function netPeers(){
@@ -1371,7 +1418,7 @@ function netPeers(){
     const c=free.find(p=>p.peer>net.me&&!p.presence.acc); if(c) send({inv:c.peer}); return;
   }
   if(net.phase==='play'){
-    const o=by(net.opp), q=o?.presence; if(!o||q.opp!==net.me&&net.met||q.k!=='play'&&net.met){ if(vs){ if(state==='over'){ vs.res='lost'; $('again').disabled=false; $('again').textContent=net.code?'Reconnect':'Find another player'; $('fbest').textContent='Your friend left the game.'; } else vsEnd('lost'); } else return findFriend(net.code); net.phase='off'; net.on=false; send(CLEAR); return; }
+    const o=by(net.opp), q=o?.presence; if(!o||q.opp!==net.me&&net.met||q.k!=='play'&&net.met){ if(vs){ if(state==='over'){ vs.res='lost'; $('again').disabled=false; txt('again',net.code?'Reconnect':'Find another player'); txt('fbest',net.code?'Your friend left the game.':'The other player left the game.'); } else vsEnd('lost'); } else return findFriend(net.code); net.phase='off'; net.on=false; send(CLEAR); return; }
     if(q.opp===net.me) net.met=true;
     const h=net.host?pr:q; if(state!=='count'&&state!=='run'&&pr.rdy===net.rd&&q.rdy===net.rd&&h.rd===net.rd&&net.begun!==net.rd){ net.begun=net.rd; const first=h.first==='man'?'man':'goat', hostRole=net.swap?(first==='goat'?'man':'goat'):first; net.hisTs=0; net.seen=0; net.gotAt=0; net.base=null; net.heard=performance.now()+4000; vsStart(net.host?hostRole:hostRole==='goat'?'man':'goat',num(h.seed,0,1e9)|0,true); }
     if(vs?.net&&vs.role==='goat'&&state==='run'&&Array.isArray(q.res)&&q.res[0]===net.rd) return vsEnd(q.res[1]==='caught'?'caught':'away');
@@ -1396,8 +1443,9 @@ function netSend(dt){ if(state!=='run'||(net.clock-=dt)>0) return; net.clock=.04
 
 /* ---------- Corn count and sound button on the menu ---------- */
 { const w=document.createElement('div'); w.id='wallet'; const b=document.createElement('button'); b.id='snd'; $('menu').append(w,b);
-  const draw=()=>{ w.innerHTML='<svg class="ic"><use href="#corn"/></svg> '+save.bank.toLocaleString('en-US'); b.setAttribute('aria-label',save.mute?'Turn sound on':'Turn sound off'); b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" d="'+(save.mute?'M16 9.500l5 5M21 9.500l-5 5':'M15.500 9a4 4 0 010 6M18 6a8 8 0 010 12')+'"/></svg>'; };
+  const draw=()=>{ w.innerHTML='<svg class="ic"><use href="#corn"/></svg> '+fmt(save.bank); b.setAttribute('aria-label',T(save.mute?'Turn sound on':'Turn sound off')); b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" d="'+(save.mute?'M16 9.500l5 5M21 9.500l-5 5':'M15.500 9a4 4 0 010 6M18 6a8 8 0 010 12')+'"/></svg>'; };
   b.onclick=()=>{ save.mute=!save.mute; store(); audio(); if(master) master.gain.value=save.mute?0:.55; draw(); }; draw(); const old=shop; shop=()=>{ old(); draw(); }; }
+$('lang').onclick=()=>{ save.lang=save.lang==='id'?'en':'id'; store(); retext(); shop(); share(); };
 
 menu(); manShop(); loadCast(); size(); $('play').disabled=$('tovs').disabled=false; shop(); requestAnimationFrame(t=>{ last=t; loop(t); });
 { const c=hashCode(); if(c) invited(c); }

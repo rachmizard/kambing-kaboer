@@ -1,5 +1,5 @@
 'use strict';
-// Kambing Kabur server: serves the game and passes each player's state to the other player.
+// Berik server: serves the game and passes each player's state to the other player.
 // It keeps nothing on disk. Settings: PORT, PUBLIC_URL (optional), MAX_PLAYERS (optional).
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
@@ -54,5 +54,5 @@ wss.on('connection', ws => {
 });
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 20000).unref();
 
-server.listen(PORT, () => console.log('Kambing Kabur is running on port ' + PORT));
+server.listen(PORT, () => console.log('Berik is running on port ' + PORT));
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { for (const ws of wss.clients) ws.close(1001); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 2000).unref(); });
