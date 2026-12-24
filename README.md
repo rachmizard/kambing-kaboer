@@ -84,6 +84,56 @@ Lalu tambahkan bagian ini ke situs Nginx Anda:
 | `PUBLIC_URL` | otomatis | Alamat untuk gambar pratinjau di WhatsApp |
 | `MAX_PLAYERS` | `1000` | Jumlah pemain terhubung paling banyak |
 
+## Membuat karakter sendiri (mod)
+
+Mod mengganti penampilan petani. Mod adalah berkas data JSON, bukan kode. Mod tidak mengubah kecepatan, lompatan atau tabrakan. Mod untuk kambing belum tersedia.
+
+1. Salin `public/mods/action-star.json` menjadi `public/mods/nama-anda.json`. Pakai huruf kecil, angka dan tanda hubung, paling banyak 40. Jangan pakai nama `index` atau `stock`.
+2. Ubah isinya.
+3. Tambahkan `"nama-anda"` ke daftar di `public/mods/index.json`.
+4. Pasang perubahan. Di komputer, jalankan `npm start` lagi. Di Docker, jalankan `docker compose up -d --build`. Di Cloudflare, jalankan `npm run deploy`.
+5. Buka game, pilih **Goat vs farmer**, lalu pilih petani dengan tombol panah.
+
+Jika mod salah, game melewatinya. Konsol browser menyebut bagian yang salah. Untuk mencoba tanpa berkas, buka `/?debug` dan jalankan `kambing.mod({...})` di konsol.
+
+| Isian | Nilai |
+| --- | --- |
+| `kambing` | `1` (versi format) |
+| `for` | `"farmer"` |
+| `name` | 1 sampai 24 huruf |
+| `body` | `"stout"` (gemuk, nilai awal) atau `"slim"` |
+| `headScale` | `0.8` sampai `1.1`, atau `1.25` tanpa topi |
+| `colors` | Warna `#rrggbb` untuk `skin`, `forearm`, `calf`, `foot`, `hair`, `shirt`, `hem`, `collar`, `sash`, `sarong`, `trousers`, `cuffs`, `hat`, `sandals`, `straps`, `pole`, `hoop`, `knot`, `cords` |
+| `hide` | `hat`, `hair`, `brows`, `eyes`, `nose`, `moustache`, `mouth`, `sash`, `sarong`, `collar`, `cuffs`, `toes`, `sandals` |
+| `add` | Bentuk tambahan pada `head`, `chest`, `upperArm`, `foreArm`, `thigh`, `shin` |
+
+Setiap bentuk memakai satu jenis:
+
+| Jenis | Nilai |
+| --- | --- |
+| `ball` | jari-jari |
+| `box` | `[lebar, tinggi, tebal]` |
+| `cyl` | `[jari-jari atas, jari-jari bawah, tinggi]` |
+| `lathe` | `[[jari-jari, y], ...]` dari bawah ke atas |
+| `tube` | `[[x, y, z], ...]`, dengan `r`: daftar jari-jari |
+| `slab` | `[[x, y], ...]` garis tepi, dengan `deep`: tebal |
+
+Isian lain untuk bentuk:
+
+- `c`: warna atau nama dari `colors`. Wajib diisi.
+- `c2`: warna di bagian bawah.
+- `at`: posisi dari sendi, dalam meter. Depan adalah `-z`.
+- `turn`: putaran dalam derajat.
+- `size`: skala.
+- `mirror`: `true` menambah salinan di sisi lain.
+- `side`: `"L"` atau `"R"`, hanya untuk satu lengan atau kaki. Tanpa `side`, bentuk muncul di kedua sisi.
+
+Untuk lengan dan kaki, tulis `at` dan `turn` seperti untuk sisi kanan (`+x` ke arah luar). Game mencerminkannya untuk sisi kiri, juga pada `side: "L"`.
+
+Batas: 8 KB, 48 bentuk dan 4.000 segitiga per mod.
+
+Semua berkas di `public/mods` bisa dilihat umum setelah game dipasang. Lawan di mode online belum melihat mod Anda.
+
 ## Batasan
 
 - Jalankan **satu** instance saja. Kode pertandingan tersimpan di memori satu proses.
@@ -96,5 +146,6 @@ Lalu tambahkan bagian ini ke situs Nginx Anda:
 - `worker.js`, `wrangler.jsonc`, `public/_headers`: server web untuk Cloudflare.
 - `relay.js`: koneksi langsung antar pemain. Dipakai oleh `server.js` dan `worker.js`.
 - `public/index.html`: seluruh game. Angka untuk mengatur kecepatan, lompatan dan durasi ada di bagian **Tuning**.
+- `public/mods/`: karakter tambahan. `index.json` berisi daftar dan urutannya.
 - `public/live.js`: koneksi dari game ke server.
 - `public/three.min.js`: pustaka three.js r128, lisensi MIT.

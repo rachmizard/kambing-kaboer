@@ -8,10 +8,11 @@ const { MAX_BYTES, createRelay } = require('./relay.js');
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 1000;
 
-/* ---------- Files. Only the names listed here can be fetched. ---------- */
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', txt: 'text/plain; charset=utf-8', jpg: 'image/jpeg' };
+/* ---------- Files. Only the names listed here can be fetched, and the character mods in public/mods. ---------- */
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json; charset=utf-8', txt: 'text/plain; charset=utf-8', jpg: 'image/jpeg' };
 const files = {};
-for (const name of ['index.html', 'live.js', 'three.min.js', 'three.LICENSE.txt', 'cover.jpg']) {
+const mods = fs.readdirSync(path.join(__dirname, 'public', 'mods')).filter(name => /^[a-z0-9-]+\.json$/.test(name)).map(name => 'mods/' + name);
+for (const name of ['index.html', 'live.js', 'three.min.js', 'three.LICENSE.txt', 'cover.jpg', ...mods]) {
   const body = fs.readFileSync(path.join(__dirname, 'public', name)), type = TYPES[name.split('.').pop()];
   files['/' + name] = { body, type, gz: name.endsWith('.jpg') ? null : zlib.gzipSync(body), tag: '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"' };
 }
