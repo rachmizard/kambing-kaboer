@@ -10,6 +10,8 @@ Kambing Kabur: a 3D lane runner (three.js) with a solo mode and a two-player "go
 npm install
 npm start                      # http://localhost:3000 (PORT overrides)
 docker compose up -d --build   # game + Caddy HTTPS; needs DOMAIN=... in .env
+npx wrangler@4 dev             # Cloudflare version, locally
+npm run deploy                 # publishes to https://kambing-kabur.rachmizard-dev.workers.dev; drops live matches
 ```
 
 No build step, linter or tests. `server.js` reads and gzips `public/` once at startup, so restart it after every edit, including client files.
@@ -20,14 +22,17 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 
 ## Architecture
 
-- `server.js`: static files plus a WebSocket relay at `/live`. No game logic, no persistence.
+- `relay.js`: the match relay (groups, visibility, limits, reconnect grace). No game logic, no persistence. Shared by both servers.
+- `server.js`: Node server: static files plus the relay at `/live`.
+- `worker.js` + `wrangler.jsonc`: the live Cloudflare version. One Durable Object (`all`) runs the relay in memory with plain `accept()`; do not switch to hibernation without persisting relay state. Workers cannot send WebSocket pings, so it sends `{t:'beat'}` and `live.js` answers with `ping`.
 - `public/live.js`: client transport. Exposes `window.claude.use('room')`, returning `{ peers, onPeers, presence }`. The game only talks to this interface.
 - `public/index.html`: the whole game (CSS, markup, script), split by `/* ---------- Section ---------- */` comments. Gameplay constants are under **Tuning**.
 
 ### Server constraints
 
 - Static files are an explicit allowlist: a new file in `public/` returns 404 until its name is added to the `files` loop (and its extension to `TYPES`).
-- `CSP` blocks new external origins; only Google Fonts is allowed.
+- On Cloudflare everything in `public/` is public. Headers for files other than `index.html` come from `public/_headers`.
+- `CSP` blocks new external origins; only Google Fonts is allowed. It is defined in both `server.js` and `worker.js`: change both.
 - `__ORIGIN__` in `index.html` is replaced per request.
 - Matches live in one process's memory: run a single instance only. A restart drops live matches.
 
