@@ -14,6 +14,18 @@ Server ini menyajikan game dan meneruskan posisi pemain. Server tidak menyimpan 
 
 Untuk mencoba dari ponsel di Wi-Fi yang sama, buka `http://ALAMAT-IP-KOMPUTER:3000`. Tombol **Copy link** membutuhkan HTTPS. Jika tombol gagal, salin tautan dari kotak.
 
+## Pilihan utama: Cloudflare (tanpa mengelola server)
+
+Game ini sudah online di <https://kambing-kabur.rachmizard-dev.workers.dev>.
+
+Untuk memasang versi baru:
+
+1. Pasang Node.js versi 22.19 atau lebih baru.
+2. Jalankan `npx wrangler@4 login` satu kali.
+3. Jalankan `npm run deploy`.
+
+Pemasangan memutus pertandingan yang sedang berjalan. Paket gratis Cloudflare punya batas harian. Jika batas itu habis, mode dua pemain bisa berhenti sampai pukul 07.00 WIB.
+
 ## Pilihan A: Render (tanpa mengelola server)
 
 1. Buat repositori GitHub baru.
@@ -80,7 +92,9 @@ Lalu tambahkan bagian ini ke situs Nginx Anda:
 
 ## Isi folder
 
-- `server.js`: server web dan koneksi langsung.
+- `server.js`: server web untuk Node (komputer Anda, Render, VPS).
+- `worker.js`, `wrangler.jsonc`, `public/_headers`: server web untuk Cloudflare.
+- `relay.js`: koneksi langsung antar pemain. Dipakai oleh `server.js` dan `worker.js`.
 - `public/index.html`: seluruh game. Angka untuk mengatur kecepatan, lompatan dan durasi ada di bagian **Tuning**.
 - `public/live.js`: koneksi dari game ke server.
 - `public/three.min.js`: pustaka three.js r128, lisensi MIT.

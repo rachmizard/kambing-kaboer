@@ -13,6 +13,7 @@
     s.onmessage = e => {
       let m; try { m = JSON.parse(e.data); } catch { return; } asked = 0;
       if (m.t === 'you') { me = m.id; tries = 0; if (Object.keys(mine).length) push(); if (ready) { ready(true); ready = null; } }
+      else if (m.t === 'beat') { if (s === ws) s.send('{"t":"ping"}'); return; } // the Cloudflare server asks if this page is still there
       else if (m.t === 'here') { others.clear(); for (const [id, p] of m.peers) others.set(id, p); }
       else if (m.t === 'peer') others.set(m.id, m.p); else if (m.t === 'left') others.delete(m.id); else return;
       fire();
