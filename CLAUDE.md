@@ -16,7 +16,7 @@ npm run deploy                 # publishes to https://kambing-kabur.rachmizard-d
 
 No build step, linter or tests. `server.js` reads and gzips `public/` once at startup, so restart it after every edit, including client files.
 
-To check a change by hand, open `/?debug`: it exposes `window.kambing` (`start`, `move`, `jump`, `slide`, `vsBot`, `get()`, `set({speed,power,runs})`, and `stop()` + `tick(dt)` + `render()` to step frames manually). For multiplayer, open two tabs; an invite link is `#play-CODE`.
+To check a change by hand, open `/?debug`: it exposes `window.kambing` (`mod(json)` to try a character mod, `start`, `move`, `jump`, `slide`, `vsBot`, `get()`, `set({speed,power,runs})`, and `stop()` + `tick(dt)` + `render()` to step frames manually). For multiplayer, open two tabs; an invite link is `#play-CODE`.
 
 Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYERS`.
 
@@ -30,7 +30,7 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 
 ### Server constraints
 
-- Static files are an explicit allowlist: a new file in `public/` returns 404 until its name is added to the `files` loop (and its extension to `TYPES`).
+- Static files are an explicit allowlist: a new file in `public/` returns 404 until its name is added to the `files` loop (and its extension to `TYPES`). Exception: `public/mods/*.json` is read from the folder at startup.
 - On Cloudflare everything in `public/` is public. Headers for files other than `index.html` come from `public/_headers`.
 - `CSP` blocks new external origins; only Google Fonts is allowed. It is defined in both `server.js` and `worker.js`: change both.
 - `__ORIGIN__` in `index.html` is replaced per request.
@@ -54,4 +54,7 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 - Models are built in code: parts from the **Model kit** helpers (`rbox`, `lathe`, `tube`, `slab`, `fade`, ...) merged into one vertex-coloured mesh per `MODELS` entry, pooled with `take()`/`give()`. No textures or model files. `mat` is for scenery, `heroMat` (adds an outline light) for characters, corn and pickups; any new material needs the `BEND` define and `onBeforeCompile` hook to follow the curved horizon.
 - Hitboxes are the numbers passed to `put()` in `row()`, not the mesh. Changing a model's size does not change what the player hits, so keep the two in line.
 - `poseGoat()` and `poseMan()` draw both the local player and the opponent, and get partial state objects from the menu and the network: treat every `S` field except `x` and `y` as optional, and do not allocate there. `dress(i)` rebuilds the goat for skin `i` and must dispose the old geometry.
+- Character mods (**Character mods** section, `public/mods/*.json`, format in README) follow the open/closed principle: a new farmer is a new file plus its id in `mods/index.json`. Never special-case a mod id in code. Extend the tables instead: `SHAPES` (shape types), `KINDS` (characters, their colour groups, hideable pieces, slots; a new kind also needs its own `wear()` and picker), `manPieces` (what the farmer wears), `manBodies`.
+- `readMod()` treats a mod as untrusted: strict checks, triangle count before building, then bounds per slot. The stock farmer goes through the same `putOn()` as mods. `putOn()` swaps only the mesh directly on each joint, because the next joint hangs on the same group. `wear()` runs in `fresh()`, never during a run.
+- Colour group, piece, slot and shape names are a public format (`"kambing": 1`): do not rename them.
 - Progress is saved in `localStorage` under `kambing-kabur-1`.

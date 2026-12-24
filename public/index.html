@@ -41,11 +41,11 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 #menu{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
 #menu h1{font-size:clamp(40px,13vw,68px);line-height:.95;margin:clamp(34px,7vh,70px) 0 0;color:var(--cream);text-shadow:0 5px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -1px 0 var(--ink),-2px -1px 0 var(--ink)}
 #menu .low{width:min(100%,400px);background:var(--cream);border-radius:26px;padding:12px 14px 20px;box-shadow:0 7px 0 rgba(58,23,48,.35)}
-#pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center}
-#pick button svg{width:26px;height:26px}
+.pick{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center}
+.pick button svg{width:26px;height:26px}
 .two{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:10px}.two .go{padding-inline:24px;font-size:21px;flex:1 1 auto}
 .alt2{background:var(--teal);box-shadow:0 6px 0 #0f5f71}.alt2:active{box-shadow:0 2px 0 #0f5f71}
-#pick b{display:block;font-size:22px;line-height:1.15;font-weight:800}
+.pick b{overflow-wrap:anywhere;display:block;font-size:22px;line-height:1.15;font-weight:800}
 #menu .keys{margin:14px 0 0;font-size:15px}
 #wallet{position:absolute;top:max(14px,env(safe-area-inset-top));left:16px;font-size:19px;font-weight:800;color:var(--cream);text-shadow:0 2px 0 var(--ink),0 0 5px var(--ink)}
 #snd{position:absolute;top:max(8px,env(safe-area-inset-top));right:10px;color:var(--cream);filter:drop-shadow(0 2px 0 #3a1730)}
@@ -55,7 +55,7 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 <section class="ui" id="menu">
   <h1>Kambing<br>Kabur</h1>
   <div class="low">
-    <div id="pick">
+    <div class="pick">
       <button id="prev" aria-label="Previous goat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div><b id="gname">Joko</b><span id="gnote">Loading the kampung…</span></div>
       <button id="next" aria-label="Next goat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -81,6 +81,11 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 #vsnote{margin:12px 0 0;font-size:15px}
 #vs .row{display:flex;justify-content:center;gap:0 6px;flex-wrap:wrap}
 #vs .row button{font-weight:800;text-decoration:underline;text-underline-offset:4px}
+#mpick{margin-top:4px}
+/* small screens: leave room to see the farmer you pick */
+@media(max-height:700px){#vs>div{padding:8px 14px 6px}#vs h2{font-size:18px;margin-bottom:5px}#roles button{padding:5px 6px;font-size:13px}#roles b{font-size:17px}#vs .go{margin-top:9px;padding:5px 10px 7px;font-size:18px}#vsnote{margin-top:9px;font-size:13px;line-height:1.2}#vs .row{gap:0 2px}#vs .row button{padding:0 5px;font-size:15px}}
+@media(max-height:560px) and (min-aspect-ratio:3/2){#vs{align-items:flex-start}#vs>div{width:340px}}
+@media(max-height:400px){#vs h2{font-size:16px;margin-bottom:2px}#roles button{line-height:1.05;font-size:12px}#vs .go{margin-top:7px}#vsnote{margin-top:7px;font-size:12px;line-height:1.1}#vs .row{margin-top:-6px}}
 </style>
 <section class="ui" id="vs" hidden><div>
   <h2 id="vstitle">Who are you?</h2>
@@ -89,6 +94,11 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
     <button id="rman" aria-pressed="false"><b>Farmer</b>Catch the goat. Throw your sandals.</button>
   </div>
   <div id="opts">
+    <div class="pick" id="mpick" hidden>
+      <button id="mprev" aria-label="Previous farmer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div role="status"><b id="mname"></b></div>
+      <button id="mnext" aria-label="Next farmer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
     <button class="go" id="friend">Play with a friend</button>
     <button class="go alt2" id="bot">Play the computer</button>
     <form id="codeform" hidden><input id="codein" aria-label="Match code" placeholder="Match code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go">Join</button></form>
@@ -168,7 +178,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0], cla
 
 /* ---------- Saved progress (this browser only) ---------- */
 const KEY='kambing-kabur-1';
-let save={bank:0,best:0,own:[0],skin:0,mute:false,runs:0};
+let save={bank:0,best:0,own:[0],skin:0,mute:false,runs:0,man:'stock'}; // man: id of the farmer's look
 try{ Object.assign(save,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 const store=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(save)); }catch(e){} };
 
@@ -777,37 +787,22 @@ const manBall=(r,c,u,v,...p)=>part(new THREE.SphereGeometry(r,u,v),c,...p);
 // Torso and head rings are kept apart because the sarong, the shoulder cloth and the hair are fitted to them.
 const manTorso=[[.02,.31,.29,0],[.14,.385,.365,-.03],[.27,.42,.405,-.06],[.4,.41,.39,-.055],[.52,.37,.33,-.025],[.63,.325,.27,0],[.72,.265,.21,.01],[.79,.17,.15,.015],[.85,.1,.1,.01]];
 const manSkull=[[-.04,0,0,0],[-.03,.15,.14,-.01],[.03,.25,.235,-.02],[.12,.315,.285,-.02],[.22,.315,.285,-.01],[.33,.275,.26,0],[.42,.25,.24,0]];
-const manAt=(y,rings=manTorso)=>{ let k=0; while(k<rings.length-2&&y>rings[k+1][0]) k++; const a=rings[k], b=rings[k+1], t=clamp((y-a[0])/(b[0]-a[0]),0,1); return a.map((v,i)=>mix(v,b[i],t)); };
+const manAt=(y,rings)=>{ let k=0; while(k<rings.length-2&&y>rings[k+1][0]) k++; const a=rings[k], b=rings[k+1], t=clamp((y-a[0])/(b[0]-a[0]),0,1); return a.map((v,i)=>mix(v,b[i],t)); };
 // Teal cloth: a band around the body in a tilted plane, from the left shoulder down into the sarong on the right. Each row is pushed out from the middle until it leaves the torso,
 // then evened out along its length, so both hems run in one clean curve over the belly. The outer rows turn in and close the edge.
-const manSash=()=>{ const n=28, u=[-.66,.751], w=[.112,.118,0,-.118,-.112], h=[-.025,.022,.036,.022,-.025], ang=i=>i/n*Math.PI*2;
-  const out=w.map(q=>{ let s=[...Array(n)].map((_,i)=>{ const a=ang(i); let s=.1; for(let e=.4;e>.0005;e/=2){ const y=.42-u[0]*q+u[1]*Math.cos(a)*(s+e), [,rx,rz,oz]=manAt(y); if(y<.85&&((u[1]*q+.05+u[0]*Math.cos(a)*(s+e))/rx)**2+((Math.sin(a)*(s+e)-.02-oz)/rz)**2<1) s+=e; } return s; });
+const manSash=T=>{ const n=28, u=[-.66,.751], w=[.112,.118,0,-.118,-.112], h=[-.025,.022,.036,.022,-.025], ang=i=>i/n*Math.PI*2;
+  const out=w.map(q=>{ let s=[...Array(n)].map((_,i)=>{ const a=ang(i); let s=.1; for(let e=.4;e>.0005;e/=2){ const y=.42-u[0]*q+u[1]*Math.cos(a)*(s+e), [,rx,rz,oz]=manAt(y,T); if(y<.85&&((u[1]*q+.05+u[0]*Math.cos(a)*(s+e))/rx)**2+((Math.sin(a)*(s+e)-.02-oz)/rz)**2<1) s+=e; } return s; });
     for(let k=0;k<3;k++) s=s.map((v,i)=>(s[(i+n-1)%n]+2*v+s[(i+1)%n])/4); return s; });
   return manGrid((i,j)=>{ const a=ang(i), r=out[j][i]+h[j]; return [u[1]*w[j]+.05+u[0]*Math.cos(a)*r,.42-u[0]*w[j]+u[1]*Math.cos(a)*r,-.02+Math.sin(a)*r]; },n,4,()=>'#1c8fa8'); };
-const manWrap=(rows,n,col,half=0)=>manGrid((i,j)=>{ const [y,off]=rows[j], [,rx,rz,oz]=manAt(Math.max(y,.02)), a=(i+j*half)/n*Math.PI*2; return [Math.cos(a)*(rx+off),y,Math.sin(a)*(rz+off)+oz]; },n,rows.length-1,col);
+const manWrap=(T,rows,n,col,half=0)=>manGrid((i,j)=>{ const [y,off]=rows[j], [,rx,rz,oz]=manAt(Math.max(y,.02),T), a=(i+j*half)/n*Math.PI*2; return [Math.cos(a)*(rx+off),y,Math.sin(a)*(rz+off)+oz]; },n,rows.length-1,col);
 // The farmer: hips carry the legs and the chest, the chest carries head and arms, one fist carries the net. aim is only a direction: where the net points, seen from the body.
-const manRig={hip:new THREE.Group(),chest:new THREE.Group(),head:new THREE.Group(),aim:new THREE.Group(),to:new THREE.Vector3(),pose:0,age:1,turn:0,up:0,grip:0,back:0,ramp:0}, man=new THREE.Group();
-const manJoint=(up,x,y,z,parts)=>{ const g=new THREE.Group(); g.position.set(x,y,z); g.add(mesh(parts)); up.add(g); return g; };
-manRig.hip.add(manRig.chest); manRig.chest.add(manRig.head); man.add(manRig.hip); scene.add(man);
+const manRig={hip:new THREE.Group(),chest:new THREE.Group(),torso:new THREE.Group(),head:new THREE.Group(),aim:new THREE.Group(),to:new THREE.Vector3(),pose:0,age:1,turn:0,up:0,grip:0,back:0,ramp:0}, man=new THREE.Group();
+const manJoint=(up,x,y,z)=>{ const g=new THREE.Group(); g.position.set(x,y,z); up.add(g); return g; };
+manRig.hip.add(manRig.chest); manRig.chest.add(manRig.torso,manRig.head); man.add(manRig.hip); scene.add(man);
 manRig.head.position.set(0,.82,0);
-manRig.torso=mesh([...fade('#e3c7a2',manLoft(manTorso,20,'#fff6e6')),...fade('#146d82',manSash()),
-  ...fade('#3c4d75',manLoft([[-.21,0],[-.18,.2],[-.1,.33],[0,.34]],11,'#4a5f8a')),...fade('#5a1239',manWrap([[-.1,.05],[-.02,.055]],20,()=>'#7b1f4f')),...manWrap([[-.02,.055],[.06,.05]],20,(i,j,t)=>t?'#5a1239':'#f2b53a',.5),
-  ...manWrap([[.06,.05],[.08,.077],[.12,.088],[.16,.068],[.18,0]],20,()=>'#93295f'),lathe([[.1,-.03],[.15,-.02],[.145,.03],[.1,.045]],'#f3ead9',12,0,.82,.01)]); manRig.chest.add(manRig.torso);
-manRig.head.add(mesh([...fade('#9a5f3b',manLoft(manSkull,16,'#c08355')),
-  // hair follows the skull. Its lower edge, from the neck round to the forehead: low in the neck, up behind the ear, a short sideburn, then under the hat
-  ...manGrid((i,j)=>{ const a=i/16*Math.PI*2, low=[.04,.04,.06,.13,.23,.25,.44,.44,.44][Math.abs((i+4)%16-8)], y=mix(low,.52,[0,0,.12,.4,1][j]), [,rx,rz,o]=manAt(Math.min(y,.3),manSkull), q=[-.02,.026,.04,.036,-.02][j]; return [Math.cos(a)*(rx+q),y,Math.sin(a)*(rz+q)+o]; },16,4,()=>'#3a1730'),manBall(.095,'#d58a62',12,6,0,.17,-.335,0,0,0,1.08,.95,1),
-  ...[-1,1].flatMap(k=>[manBall(.085,'#c98a5e',6,4,k*.335,.17,.0,0,k*.4,0,.55,1,.8),manBall(.078,'#ffffff',10,6,k*.115,.27,-.235,0,0,0,1,1.05,.7),...manLoft([[0,.038],[.024,.032],[.033,0]],12,'#2a1522',k*.1,.265,-.272,-Math.PI/2,0,0,1,1,1.1),manBall(.011,'#ffffff',4,2,k*.1+.01,.279,-.302),
-    tube([[k*.03,k>0?.33:.35,-.3],[k*.12,k>0?.36:.42,-.29],[k*.235,k>0?.38:.39,-.2]],[.022,.036,.008],'#3a1730',6,4),
-    tube([[0,.11,-.325],[k*.09,.1,-.33],[k*.19,.05,-.285],[k*.28,.06,-.215],[k*.325,.14,-.17]],[.03,.056,.054,.034,.002],'#3a1730',6,8)]),
-  manBall(.06,'#7a2430',7,4,0,.03,-.235,0,0,0,1.15,.75,.7),
-  // hat: smooth caping between thin dark rings, one broad dark band near the top
-  ...manGrid((i,j)=>{ const [r,y]=[[.6,-.02],[.632,0],[.61,.022],[.508,.076],[.487,.096],[.388,.16],[.367,.18],[.28,.243],[.195,.315],[.1,.4],[.05,.452],[0,.47]][j], a=i/20*Math.PI*2; return [Math.cos(a)*r,y,Math.sin(a)*r]; },20,11,(i,j)=>j<2||j===3||j===5?'#b98a3a':j===7||j>8?'#c4913c':'#e6b85d',0,.36,.01,.1),
-  ...fade('#a87a30',manLoft([[.3,0],[.2,.2],[-.02,.6]],20,'#6b4a1e',0,.36,.01,.1))]));
-manRig.legs=[-1,1].map(k=>manJoint(manRig.hip,k*.17,0,0,[...fade('#3c4d75',manLoft([[-.31,.14],[-.2,.165],[-.06,.17],[.04,.15],[.08,0]],11,'#4a5f8a')),...manLoft([[-.35,0],[-.37,.11],[-.365,.168],[-.33,.185],[-.295,.178],[-.28,.14]],11,'#7089ba')]));
-manRig.shins=[-1,1].map((k,i)=>manJoint(manRig.legs[i],0,-.32,0,[...fade('#9a5f3b',manLoft([[-.27,.08,.085,.005],[-.19,.075],[-.1,.1,.1,.01],[.0,.1],[.09,0]],9,'#c08355')),
-  manBall(.1,'#b87a4e',8,5,0,-.235,-.065,0,-k*.18,0,.98,.72,1.6),...[-.062,0,.06].map((x,n)=>manBall(n===(k>0?0:2)?.044:.036,'#c98a5e',6,3,x+k*.035,-.252,-.225+Math.abs(x+k*.03)*.3)),
-  ...fade('#a81d18',slab([[-.075,-.15],[.075,-.15],[.1,-.08],[.085,.04],[.115,.18],[.08,.265],[0,.285],[-.08,.265],[-.115,.18],[-.085,.04],[-.1,-.08]],.05,.012,'#e0342b',k*.01,-.295,0,-Math.PI/2,0,-k*.18)),
-  ...[-1,1].map(s=>tube([[k*.035,-.24,-.205],[k*.03+s*.045,-.168,-.14],[k*.015+s*.095,-.195,-.07],[k*.01+s*.105,-.275,0]],[.016,.024,.024,.016],'#ff5a48',4,5))]));
+manRig.legs=[-1,1].map(k=>manJoint(manRig.hip,k*.17,0,0)); manRig.shins=manRig.legs.map(l=>manJoint(l,0,-.32,0));
+manRig.arms=[-1,1].map(k=>manJoint(manRig.chest,k*.335,.645,0)); manRig.fore=manRig.arms.map(a=>manJoint(a,0,-.25,0));
+manRig.net=manJoint(manRig.fore[1],0,0,0);
 // Closed fist, thumb on the inside. The pole of the net runs through it.
 const manHand=k=>[manBall(.088,'#c08355',8,6,k*.025,-.33,0,0,0,0,.95,1.08,1.1),
   ...[-1,0,1].map(s=>tube([[k*.03,-.415,s*.062],[-k*.075,-.405,s*.06],[-k*.1,-.32,s*.06],[-k*.05,-.27,s*.058]],[.03,.036,.034,.026],'#cc8f62',5,4)),
@@ -821,9 +816,117 @@ const manNet=()=>{ const nz=-1.5, r=.36, cords=new THREE.BufferGeometry(), P=[],
   cords.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); cords.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   return [...manGrid((i,j)=>{ const n=j/3|0, e=j%3, a=i/6*Math.PI*2, q=.034-.0015*n+(e===1?.01:0); return [Math.cos(a)*q,Math.sin(a)*q,.38-n*.375-[0,.015,.04][e]]; },6,14,(i,j)=>j%3<2?'#a9802f':'#dcb85e'),
     part(new THREE.TorusGeometry(r,.03,5,20),'#8d5a30',0,0,nz,Math.PI/2),cyl(.05,.05,.13,'#e0342b',0,0,nz+r+.03,Math.PI/2),part(cords,'#fff6e6')]; };
-manRig.arms=[-1,1].map(k=>manJoint(manRig.chest,k*.335,.645,0,[...fade('#e3c7a2',manLoft([[-.17,.06],[-.215,.112],[-.21,.13],[-.05,.124],[.04,.112],[.088,.07],[.108,0]],12,'#fff6e6')),...manLoft([[-.33,0],[-.305,.055],[-.25,.08],[-.15,.078]],8,'#b0713f')]));
-manRig.fore=[-1,1].map((k,i)=>manJoint(manRig.arms[i],0,-.25,0,[...fade('#b0713f',manLoft([[-.28,.065],[-.12,.078],[0,.082],[.055,.055],[.082,0]],8,'#c08355')),...manHand(k)]));
-manRig.net=manJoint(manRig.fore[1],0,0,0,manNet());
+// What he wears, as named pieces: [piece, colour group, parts]. A look (see Character mods) recolours groups, hides pieces and picks a body; k is the side of a limb, -1 left and 1 right.
+const manBodies={stout:{rings:manTorso,seat:[1,1]},slim:{seat:[.88,.76],rings:[[.02,.285,.225,0],[.14,.29,.23,-.005],[.27,.3,.235,-.01],[.4,.325,.245,-.012],[.52,.335,.25,-.008],[.63,.315,.225,0],[.72,.26,.19,.01],[.79,.17,.15,.015],[.85,.1,.1,.01]]}};
+const manPieces={
+  chest:(k,look)=>{ const {rings:T,seat:[sx,sz]}=manBodies[look.body]; return [['shirt','shirt',[...fade('#e3c7a2',manLoft(T,20,'#fff6e6'))]],['sash','sash',[...fade('#146d82',manSash(T))]],
+    ['seat','trousers',[...fade('#3c4d75',manLoft([[-.21,0],[-.18,.2],[-.1,.33],[0,.34]],11,'#4a5f8a',0,0,0,0,0,0,sx,1,sz))]],
+    ['sarong','sarong',[...fade('#5a1239',manWrap(T,[[-.1,.05],[-.02,.055]],20,()=>'#7b1f4f')),...manWrap(T,[[-.02,.055],[.06,.05]],20,(i,j,t)=>t?'#5a1239':'#f2b53a',.5),...manWrap(T,[[.06,.05],[.08,.077],[.12,.088],[.16,.068],[.18,0]],20,()=>'#93295f')]],
+    look.hide.has('sarong')&&['hem','hem',[...fade('#dcbf99',manWrap(T,[[-.09,.03],[-.05,.045],[.03,.035],[.12,.004],[.13,-.02]],20,()=>'#e8d0ac'))]], // closes the waist
+    ['collar','collar',[lathe([[.1,-.03],[.15,-.02],[.145,.03],[.1,.045]],'#f3ead9',12,0,.82,.01)]]]; },
+  head:(k,look)=>[['skull','skin',[...fade('#9a5f3b',manLoft(manSkull,16,'#c08355')),...[-1,1].map(k=>manBall(.085,'#c98a5e',6,4,k*.335,.17,.0,0,k*.4,0,.55,1,.8))]],['nose','skin',[manBall(.095,'#d58a62',12,6,0,.17,-.335,0,0,0,1.08,.95,1)]],
+    // hair follows the skull. Its lower edge, from the neck round to the forehead: low in the neck, up behind the ear, a short sideburn, then under the hat
+    ['hair','hair',[...manGrid((i,j)=>{ const a=i/16*Math.PI*2, low=[.04,.04,.06,.13,.23,.25,.44,.44,.44][Math.abs((i+4)%16-8)], y=mix(low,.52,[0,0,.12,.4,1][j]), [,rx,rz,o]=manAt(Math.min(y,.3),manSkull), q=[-.02,.026,.04,.036,-.02][j]; return [Math.cos(a)*(rx+q),y,Math.sin(a)*(rz+q)+o]; },16,4,()=>'#3a1730')]],
+    ...(look.hide.has('hat')?[['crown','skin',manLoft([[.42,.25,.24],[.49,.19,.18],[.525,.09,.09],[.535,0,0]],16,'#c08355')],!look.hide.has('hair')&&['crown','hair',manLoft([[.48,.275,.265],[.54,.235,.225],[.585,.13,.125],[.6,0,0]],16,'#3a1730')]]:[]), // under the hat the head is open
+    ['eyes','',[-1,1].flatMap(k=>[manBall(.078,'#ffffff',10,6,k*.115,.27,-.235,0,0,0,1,1.05,.7),...manLoft([[0,.038],[.024,.032],[.033,0]],12,'#2a1522',k*.1,.265,-.272,-Math.PI/2,0,0,1,1,1.1),manBall(.011,'#ffffff',4,2,k*.1+.01,.279,-.302)])],
+    ['brows','hair',[-1,1].map(k=>tube([[k*.03,k>0?.33:.35,-.3],[k*.12,k>0?.36:.42,-.29],[k*.235,k>0?.38:.39,-.2]],[.022,.036,.008],'#3a1730',6,4))],
+    ['moustache','hair',[-1,1].map(k=>tube([[0,.11,-.325],[k*.09,.1,-.33],[k*.19,.05,-.285],[k*.28,.06,-.215],[k*.325,.14,-.17]],[.03,.056,.054,.034,.002],'#3a1730',6,8))],
+    ['mouth','',[manBall(.06,'#7a2430',7,4,0,.03,-.235,0,0,0,1.15,.75,.7)]],
+    // hat: smooth caping between thin dark rings, one broad dark band near the top
+    ['hat','hat',[...manGrid((i,j)=>{ const [r,y]=[[.6,-.02],[.632,0],[.61,.022],[.508,.076],[.487,.096],[.388,.16],[.367,.18],[.28,.243],[.195,.315],[.1,.4],[.05,.452],[0,.47]][j], a=i/20*Math.PI*2; return [Math.cos(a)*r,y,Math.sin(a)*r]; },20,11,(i,j)=>j<2||j===3||j===5?'#b98a3a':j===7||j>8?'#c4913c':'#e6b85d',0,.36,.01,.1),
+      ...fade('#a87a30',manLoft([[.3,0],[.2,.2],[-.02,.6]],20,'#6b4a1e',0,.36,.01,.1))]]],
+  thigh:()=>[['trousers','trousers',[...fade('#3c4d75',manLoft([[-.31,.14],[-.2,.165],[-.06,.17],[.04,.15],[.08,0]],11,'#4a5f8a'))]],['cuffs','cuffs',manLoft([[-.35,0],[-.37,.11],[-.365,.168],[-.33,.185],[-.295,.178],[-.28,.14]],11,'#7089ba')]],
+  shin:k=>[['calf','calf',[...fade('#9a5f3b',manLoft([[-.27,.08,.085,.005],[-.19,.075],[-.1,.1,.1,.01],[.0,.1],[.09,0]],9,'#c08355'))]],['foot','foot',[manBall(.1,'#b87a4e',8,5,0,-.235,-.065,0,-k*.18,0,.98,.72,1.6)]],['toes','foot',[...[-.062,0,.06].map((x,n)=>manBall(n===(k>0?0:2)?.044:.036,'#c98a5e',6,3,x+k*.035,-.252,-.225+Math.abs(x+k*.03)*.3))]],
+    ['sandals','sandals',[...fade('#a81d18',slab([[-.075,-.15],[.075,-.15],[.1,-.08],[.085,.04],[.115,.18],[.08,.265],[0,.285],[-.08,.265],[-.115,.18],[-.085,.04],[-.1,-.08]],.05,.012,'#e0342b',k*.01,-.295,0,-Math.PI/2,0,-k*.18))]],['sandals','straps',[...[-1,1].map(s=>tube([[k*.035,-.24,-.205],[k*.03+s*.045,-.168,-.14],[k*.015+s*.095,-.195,-.07],[k*.01+s*.105,-.275,0]],[.016,.024,.024,.016],'#ff5a48',4,5))]]],
+  upperArm:()=>[['sleeve','shirt',[...fade('#e3c7a2',manLoft([[-.17,.06],[-.215,.112],[-.21,.13],[-.05,.124],[.04,.112],[.088,.07],[.108,0]],12,'#fff6e6'))]],['arm','forearm',manLoft([[-.33,0],[-.305,.055],[-.25,.08],[-.15,.078]],8,'#b0713f')]],
+  foreArm:k=>[['forearm','forearm',[...fade('#b0713f',manLoft([[-.28,.065],[-.12,.078],[0,.082],[.055,.055],[.082,0]],8,'#c08355'))]],['hand','skin',manHand(k)]],
+  net:()=>{ const p=manNet(), cords=p.pop(), knot=p.pop(), hoop=p.pop(); return [['pole','pole',p],['hoop','hoop',[hoop]],['knot','knot',[knot]],['cords','cords',[cords]]]; }};
+
+/* ---------- Character mods. A mod is a data file in public/mods, never code: it recolours, hides and adds pieces. ----------
+   New character: a new file. New shape: a new entry in SHAPES. Nothing else has to change. A new kind of character needs an entry in KINDS, plus its own wear() and picker.
+   Looks are for the eye only. Joints, limb lengths and hitboxes are not in reach of a mod. */
+const MOD_BYTES=8192, MOD_SHAPES=48, MOD_TRIS=4000, HEX=/^#[0-9a-f]{6}$/i;
+// A check returns '' when the value is fine, or what to write instead.
+const isNum=(a,b)=>v=>typeof v==='number'&&v>=a&&v<=b?'':'use a number from '+a+' to '+b;
+const isList=(a,b,f)=>v=>{ if(!Array.isArray(v)||v.length<a||v.length>b) return 'use a list of '+(a===b?a:a+' to '+b); for(let i=0;i<v.length;i++){ const e=f(v[i]); if(e) return 'item '+(i+1)+': '+e; } return ''; };
+const isOne=(...a)=>v=>a.includes(v)?'':'use '+a.map(q=>JSON.stringify(q)).join(' or ');
+const isPoint=isList(3,3,isNum(-1.5,1.5)), isFlat=isList(2,2,isNum(-1,1)), flip=(pts,k)=>pts.map(([x,...q])=>[x*k,...q]);
+// need: fields that belong to this shape. tris: how many triangles it will have, known before it is built. make: v is the value, s the whole shape, k is -1 for a mirrored copy, p the place.
+const SHAPES={
+  ball:{ok:isNum(.005,.5),tris:()=>140,make:(v,s,c,k,p)=>manBall(v,c,10,8,...p)},
+  box:{ok:isList(3,3,isNum(.005,1.2)),tris:()=>44,make:(v,s,c,k,p)=>rbox(...v,Math.min(.03,Math.min(...v)*.3),c,...p)},
+  cyl:{ok:isList(3,3,isNum(.001,1.2)),tris:()=>40,make:(v,s,c,k,p)=>cyl(...v,c,...p)},
+  lathe:{ok:isList(2,24,isList(2,2,isNum(-1,1))),tris:v=>(v.length-1)*32,make:(v,s,c,k,p)=>lathe(v,c,16,...p)},
+  tube:{ok:isList(2,16,isPoint),need:{r:isList(2,16,isNum(.001,.4))},tris:v=>(v.length-1)*36+12,make:(v,s,c,k,p)=>tube(flip(v,k),s.r,c,6,(v.length-1)*3,...p)},
+  slab:{ok:isList(3,24,isFlat),need:{deep:isNum(.004,.6)},tris:v=>v.length*8,make:(v,s,c,k,p)=>slab(flip(v,k),s.deep,Math.min(.012,s.deep/3),c,...p)}};
+const PLACE={at:isPoint,turn:isList(3,3,isNum(-360,360)),size:isList(3,3,isNum(.05,4)),mirror:isOne(true,false),side:isOne('L','R')};
+// Colour groups are [stock colour, group to follow]. A mod that sets skin also gets skin-coloured forearms, unless it sets forearm (long sleeves).
+// Slots: joints they hang on (left, right), the room a mod may fill there, and more checks on a point. The slide lays the head flat, so low keeps it under the laundry line.
+const low=v=>v.y*.81+v.z*.58<=.75;
+const KINDS={farmer:{
+  colors:{skin:['#c08355'],forearm:['#c08355','skin'],calf:['#c08355','skin'],foot:['#b87a4e','skin'],hair:['#3a1730'],shirt:['#fff6e6'],hem:['#fff6e6','shirt'],collar:['#f3ead9'],sash:['#1c8fa8'],sarong:['#7b1f4f'],trousers:['#4a5f8a'],cuffs:['#7089ba','trousers'],
+    hat:['#e6b85d'],sandals:['#e0342b'],straps:['#ff5a48','sandals'],pole:['#dcb85e'],hoop:['#8d5a30'],knot:['#e0342b'],cords:['#fff6e6']},
+  hide:['hat','hair','brows','eyes','nose','moustache','mouth','sash','sarong','collar','cuffs','toes','sandals'], bodies:manBodies, pieces:manPieces,
+  slots:{head:{on:[manRig.head],min:[-.7,-.25,-.7],max:[.7,.95,.7],ok:low},chest:{on:[manRig.torso],min:[-.55,-.25,-.6],max:[.55,.95,.55]},upperArm:{on:manRig.arms,min:[-.25,-.4,-.25],max:[.25,.2,.25]},foreArm:{on:manRig.fore,min:[-.25,-.45,-.25],max:[.25,.15,.25]},
+    thigh:{on:manRig.legs,min:[-.25,-.42,-.25],max:[.25,.12,.25]},shin:{on:manRig.shins,min:[-.25,-.325,-.36],max:[.25,.12,.25]},net:{on:[manRig.net],closed:true}},
+  scale:look=>look.hide.has('hat')?1.25:1.1}};
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const NO_MOD={name:'Pak Tani',colors:{},hide:new Set(),body:'stout',headScale:1,add:{}};
+// The colour a group has in a look, and the stock colour it stands for: its own, or the one of the group it follows.
+const groupColor=(kind,look,g)=>{ for(let q=g;q;q=kind.colors[q][1]) if(own(look.colors,q)) return [look.colors[q],kind.colors[q][0]]; return null; };
+// Stock pieces keep their light and dark places: a part gets the new colour, as much brighter or darker as it was than the stock colour of its group.
+const light=c=>c.r*.3+c.g*.59+c.b*.11;
+const dye=(kind,look,g,parts)=>{ const to=g&&groupColor(kind,look,g); if(!to) return parts; const a=new THREE.Color(to[0]), b=light(new THREE.Color(to[1])), f=c=>{ const k=light(new THREE.Color(c))/b; return new THREE.Color(Math.min(1,a.r*k),Math.min(1,a.g*k),Math.min(1,a.b*k)); }; return parts.map(p=>({...p,c:f(p.c),...(p.c2?{c2:f(p.c2)}:{})})); };
+// The parts of one shape on side k of the body. Limbs are described for the right side and mirrored for the left.
+function shapeParts(kind,look,s,k){
+  const type=Object.keys(SHAPES).find(t=>own(s,t)), color=c=>HEX.test(c)?c:(groupColor(kind,look,c)||kind.colors[c])[0], [x,y,z]=s.at||[0,0,0], [a,b,c]=(s.turn||[0,0,0]).map(v=>v*Math.PI/180);
+  return (s.mirror?[k,-k]:[k]).map(k=>({...SHAPES[type].make(s[type],s,color(s.c),k,[x*k,y,z,a,b*k,c*k,...(s.size||[1,1,1])]),...(s.c2?{c2:color(s.c2)}:{})})); }
+const onSide=(s,k)=>!s.side||s.side===(k<0?'L':'R');
+// Reads a mod. Gives {look,kind,errors}; every error names the field. The look holds known fields only.
+function readMod(raw){
+  const errors=[], bad=(at,why)=>{ errors.push(at+': '+why); return true; }, only=(o,keys,at)=>{ for(const k of Object.keys(o)) if(!keys.includes(k)) bad(at+k,'unknown, use '+keys.join(', ')); };
+  if(!isObj(raw)) return {errors:['The file must hold one { } object']};
+  if(raw.kambing!==1) bad('kambing','use 1, the version of this format');
+  if(typeof raw.for!=='string'||!own(KINDS,raw.for)){ bad('for','use '+Object.keys(KINDS).join(' or ')); return {errors}; }
+  const kind=KINDS[raw.for], look={...NO_MOD,hide:new Set(),colors:{},add:{}}; only(raw,['kambing','for','name','colors','hide','body','headScale','add'],'');
+  if(typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>24) bad('name','use 1 to 24 letters'); else look.name=raw.name.trim();
+  if(raw.colors!==undefined&&(isObj(raw.colors)||!bad('colors','use { }'))) for(const [g,c] of Object.entries(raw.colors)){ if(!own(kind.colors,g)) bad('colors.'+g,'unknown, use '+Object.keys(kind.colors).join(', ')); else if(typeof c!=='string'||!HEX.test(c)) bad('colors.'+g,'use a colour like #ff8800'); else look.colors[g]=c; }
+  if(raw.hide!==undefined&&(Array.isArray(raw.hide)||!bad('hide','use [ ]'))) raw.hide.forEach((n,i)=>kind.hide.includes(n)?look.hide.add(n):bad('hide['+i+']','use '+kind.hide.join(', ')));
+  if(raw.body!==undefined) typeof raw.body==='string'&&own(kind.bodies,raw.body)?look.body=raw.body:bad('body','use '+Object.keys(kind.bodies).join(' or '));
+  if(raw.headScale!==undefined){ const e=isNum(.8,kind.scale(look))(raw.headScale); e?bad('headScale',e+(look.hide.has('hat')?'':' (more if you hide the hat)')):look.headScale=raw.headScale; }
+  if(raw.add===undefined) return {kind,look,errors}; if(!isObj(raw.add)&&bad('add','use { }')) return {errors};
+  const open=Object.keys(kind.slots).filter(n=>!kind.slots[n].closed); only(raw.add,open,'add.'); let shapes=0, tris=0;
+  for(const n of open){ const list=raw.add[n]; if(list===undefined) continue; if(!Array.isArray(list)&&bad('add.'+n,'use [ ]')) continue; if((shapes+=list.length)>MOD_SHAPES){ bad('add','use at most '+MOD_SHAPES+' shapes'); return {errors}; }
+    look.add[n]=list.map((s,i)=>{ const at='add.'+n+'['+i+']'; if(!isObj(s)&&bad(at,'use { }')) return; const types=Object.keys(SHAPES).filter(t=>own(s,t)); if(types.length!==1&&bad(at,'use one shape: '+Object.keys(SHAPES).join(', '))) return;
+      const [t]=types, S=SHAPES[t], fields={[t]:S.ok,...S.need}, o={}, was=errors.length; only(s,[...Object.keys(fields),'c','c2',...Object.keys(PLACE)],at+'.');
+      for(const f in fields){ const e=fields[f](s[f]); e?bad(at+'.'+f,e):o[f]=s[f]; } for(const f in PLACE) if(s[f]!==undefined){ const e=PLACE[f](s[f]); e?bad(at+'.'+f,e):o[f]=s[f]; }
+      for(const f of ['c','c2']) if(s[f]!==undefined||f==='c') typeof s[f]==='string'&&(HEX.test(s[f])||own(kind.colors,s[f]))?o[f]=s[f]:bad(at+'.'+f,'use a colour like #ff8800, or '+Object.keys(kind.colors).join(', '));
+      if(errors.length===was) tris+=S.tris(s[t])*(s.mirror?2:1)*(s.side?1:kind.slots[n].on.length); return o; }); }
+  if(tris>MOD_TRIS) bad('add','too detailed, about '+tris+' triangles; use at most '+MOD_TRIS); if(errors.length) return {errors};
+  // only now is anything built: every corner has to be a real number inside the room of its slot
+  for(const n in look.add) look.add[n].forEach((s,i)=>{ const {min,max,ok}=kind.slots[n], f=n==='head'?look.headScale:1; let why='';
+    for(const p of shapeParts(kind,look,s,1)){ const a=p.g.attributes.position, m=p.g.attributes.normal.array; for(let j=0;j<a.count&&!why;j++){ V.fromBufferAttribute(a,j).applyMatrix4(p.m).multiplyScalar(f); const q=V.toArray();
+      if(!q.every(Number.isFinite)||!Number.isFinite(m[j*3]+m[j*3+1]+m[j*3+2])) why='cannot be built, check for points that are the same'; else { const e=q.findIndex((v,c)=>v<min[c]||v>max[c]); if(e>=0) why='reaches '+'xyz'[e]+' '+q[e].toFixed(2)+', stay between '+min[e]+' and '+max[e]; else if(ok&&!ok(V)) why='too high at the top or the back, it would stick through the laundry in a slide'; } } p.g.dispose(); }
+    if(why) bad('add.'+n+'['+i+']',why); });
+  return errors.length?{errors}:{kind,look,errors}; }
+// Puts a look on a character. Everything new is built before anything old goes, so a mod that fails leaves the character whole.
+function putOn(kind,look){ const made=[];
+  try{ for(const n in kind.slots){ const {on}=kind.slots[n]; on.forEach((g,i)=>{ const k=on.length>1&&!i?-1:1, parts=kind.pieces[n](k,look).filter(q=>q&&!look.hide.has(q[0])).flatMap(([,c,p])=>dye(kind,look,c,p)); for(const s of look.add[n]||[]) if(on.length<2||onSide(s,k)) parts.push(...shapeParts(kind,look,s,k)); made.push([g,mesh(parts)]); }); } }
+  catch(e){ for(const [,m] of made) m.geometry.dispose(); throw e; }
+  for(const [g,m] of made){ for(const o of g.children.filter(o=>o.isMesh)){ o.geometry.dispose(); g.remove(o); } g.add(m); } // only its own mesh: the next joint hangs on the same group
+  kind.slots.head.on[0].scale.setScalar(look.headScale); }
+// The looks to choose from, by id. The stock farmer is the first entry and goes the same way as every mod.
+const CAST=Object.fromEntries(Object.keys(KINDS).map(k=>[k,new Map([['stock',NO_MOD]])])); let worn=null;
+function wear(look=CAST.farmer.get(save.man)||NO_MOD){ if(look===worn) return; try{ putOn(KINDS.farmer,look); worn=look; }catch(e){ console.warn('Look '+look.name+' failed',e); if(look!==NO_MOD) wear(NO_MOD); } }
+async function loadCast(){ // index.json lists the ids, in the order of the picker
+  const get=async id=>{ const r=await fetch('mods/'+id+'.json'); if(!r.ok) throw new Error('not found'); const t=await r.text(); if(t.length>MOD_BYTES) throw new Error('larger than '+MOD_BYTES+' bytes'); return JSON.parse(t); };
+  let ids; try{ ids=await get('index'); if(!Array.isArray(ids)) throw new Error('not a list'); }catch(e){ return console.warn('No character mods: '+e.message); }
+  const skip=(id,why)=>console.warn('Mod '+id+' skipped\n'+why);
+  ids=ids.filter(id=>typeof id==='string'&&/^[a-z0-9-]{1,40}$/.test(id)&&id!=='index'&&id!=='stock'||skip(JSON.stringify(id),'in index.json, use 1 to 40 small letters, digits or hyphens, and not index or stock')); const all=await Promise.allSettled(ids.map(get));
+  all.forEach((q,i)=>{ try{ if(q.reason) throw q.reason; const m=readMod(q.value); if(m.errors.length) throw new Error(m.errors.join('\n')); CAST[q.value.for].set(ids[i],m.look); }catch(e){ skip(ids[i],e.message); } }); // one bad mod never stops the others
+  if(state==='menu'||state==='vsmenu') wear(); manShop(); } // in a run the look waits for the next one
+function tryMod(raw){ const m=readMod(raw); if(m.errors.length) return m.errors; CAST[raw.for].set('test',m.look); save.man='test'; wear(); manShop(); return 'ok'; } // for ?debug: wear a mod that is not in a file yet
+wear();
 
 /* ---------- Sound: synthesised, no files ---------- */
 let ac,master,music,noise; const N=n=>440*2**((n-69)/12);
@@ -885,7 +988,7 @@ const drop=(list,back)=>{ let n=0; for(const t of list){ if((t.d1??t.d+(t.m.user
 
 /* ---------- Run state ---------- */
 const P={x:0,y:0,vy:0,lane:1,from:1,ground:true,slide:0,t:0,safe:0,roll:0}; let shots=[]; let score,got,chase,power,manZ,shake,deadT,hintN,sayT=0,swing=0,why='';
-function fresh(){
+function fresh(){ wear();
   for(const t of things) give(t.m); for(const t of decor) give(t.m); for(const q of shots) give(q.m); shots=[]; R=vs?mulberry(vs.seed):Math.random; things=[];decor=[];cobs=[];path=[]; for(const b of bits) b.t=0;
   dist=vs&&vs.role==='goat'?HEAD_START:0; speed=START_SPEED; rowAt=vs?46:26; rowN=0; safe=1; busy=[-99,-99,-99]; nextPower=150; side=[-74,-70]; streetAt=-80; poleAt=-84; flagAt=-62; gateAt=260;
   Object.assign(P,{x:0,y:0,vy:0,lane:1,from:1,ground:true,slide:0,safe:0,roll:0}); score=0;got=0;chase=0;power={};manZ=9;shake=0;deadT=0;hintN=0;streak=0; build();
@@ -1126,6 +1229,11 @@ const pause=()=>{ if(state!=='run') return; $('pnote').textContent=vs?.net?'Your
 $('pause').onclick=pause; $('resume').onclick=resume; $('quit').onclick=()=>{ if(vs) return vsMenu(); why='Back so soon?'; deadT=1; results(); };
 let hidAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hidAt=Date.now(); if(!vs?.net) pause(); } else if(vs?.net&&state!=='over'&&Date.now()-hidAt>4000) vsEnd('lost'); });
 
+/* ---------- Farmer picker, in the Goat vs farmer menu ---------- */
+function manShop(){ $('mpick').hidden=CAST.farmer.size<2; $('mname').textContent=(CAST.farmer.get(save.man)||CAST.farmer.get('stock')).name; }
+function manTurn(k){ const ids=[...CAST.farmer.keys()], i=Math.max(0,ids.indexOf(save.man)); save.man=ids[(i+k+ids.length)%ids.length]; store(); wear(); manShop(); audio(); tone(330,ac?.currentTime||0,.1,'square',.06,440); }
+$('mprev').onclick=()=>manTurn(-1); $('mnext').onclick=()=>manTurn(1);
+
 /* ---------- Input ---------- */
 { const st=$('stage'); let sx=0,sy=0,on=false;
   const down=(x,y)=>{ sx=x;sy=y;on=true; }, drag=(x,y)=>{ if(!on) return; const dx=x-sx,dy=y-sy; if(Math.max(Math.abs(dx),Math.abs(dy))<26) return; if(Math.abs(dx)>Math.abs(dy)) move(dx>0?1:-1); else dy<0?jump():slide(); on=false; };
@@ -1276,9 +1384,9 @@ function netSend(dt){ if(state!=='run'||(net.clock-=dt)>0) return; net.clock=.04
   const draw=()=>{ w.innerHTML='<svg class="ic"><use href="#corn"/></svg> '+save.bank.toLocaleString('en-US'); b.setAttribute('aria-label',save.mute?'Turn sound on':'Turn sound off'); b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" d="'+(save.mute?'M16 9.500l5 5M21 9.500l-5 5':'M15.500 9a4 4 0 010 6M18 6a8 8 0 010 12')+'"/></svg>'; };
   b.onclick=()=>{ save.mute=!save.mute; store(); audio(); if(master) master.gain.value=save.mute?0:.55; draw(); }; draw(); const old=shop; shop=()=>{ old(); draw(); }; }
 
-if(!SKINS[at]) at=0; dress(at); menu(); size(); $('play').disabled=$('tovs').disabled=false; shop(); requestAnimationFrame(t=>{ last=t; loop(t); });
+if(!SKINS[at]) at=0; dress(at); menu(); manShop(); loadCast(); size(); $('play').disabled=$('tovs').disabled=false; shop(); requestAnimationFrame(t=>{ last=t; loop(t); });
 { const c=hashCode(); if(c) invited(c); }
-if(new URLSearchParams(location.search).has('debug')) window.kambing={vsBot:()=>$('bot').click(),useItem,tick,render:()=>renderer.render(scene,camera),stop:()=>auto=false,start,move,jump,slide,P,get:()=>({state,dist,speed,score,got,path,why,things,power,vs,shots,info:renderer.info.render}),set:o=>{ if('speed' in o) speed=o.speed; if(o.power) Object.assign(power,o.power); if(o.runs!==undefined) save.runs=o.runs; }};
+if(new URLSearchParams(location.search).has('debug')) window.kambing={mod:tryMod,vsBot:()=>$('bot').click(),useItem,tick,render:()=>renderer.render(scene,camera),stop:()=>auto=false,start,move,jump,slide,P,get:()=>({state,dist,speed,score,got,path,why,things,power,vs,shots,info:renderer.info.render}),set:o=>{ if('speed' in o) speed=o.speed; if(o.power) Object.assign(power,o.power); if(o.runs!==undefined) save.runs=o.runs; }};
 }
 </script>
 </body>
