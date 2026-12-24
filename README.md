@@ -86,26 +86,49 @@ Lalu tambahkan bagian ini ke situs Nginx Anda:
 
 ## Membuat karakter sendiri (mod)
 
-Mod mengganti penampilan petani. Mod adalah berkas data JSON, bukan kode. Mod tidak mengubah kecepatan, lompatan atau tabrakan. Mod untuk kambing belum tersedia.
+Mod mengganti penampilan petani atau kambing. Mod adalah berkas data JSON, bukan kode. Mod tidak mengubah kecepatan, lompatan atau tabrakan.
 
-1. Salin `public/mods/action-star.json` menjadi `public/mods/nama-anda.json`. Pakai huruf kecil, angka dan tanda hubung, paling banyak 40. Jangan pakai nama `index` atau `stock`.
+1. Salin `public/mods/action-star.json` (petani) atau `public/mods/rock-star-goat.json` (kambing) menjadi `public/mods/nama-anda.json`. Pakai huruf kecil, angka dan tanda hubung, paling banyak 40. Jangan pakai nama `index` atau `stock`.
 2. Ubah isinya.
 3. Tambahkan `"nama-anda"` ke daftar di `public/mods/index.json`.
 4. Pasang perubahan. Di komputer, jalankan `npm start` lagi. Di Docker, jalankan `docker compose up -d --build`. Di Cloudflare, jalankan `npm run deploy`.
-5. Buka game, pilih **Goat vs farmer**, lalu pilih petani dengan tombol panah.
+5. Buka game. Pilih kambing dengan tombol panah di menu utama. Untuk petani, pilih **Goat vs farmer** dulu. Kambing dari mod tidak perlu dibeli dengan jagung.
 
 Jika mod salah, game melewatinya. Konsol browser menyebut bagian yang salah. Untuk mencoba tanpa berkas, buka `/?debug` dan jalankan `kambing.mod({...})` di konsol.
+
+Isian untuk semua mod:
 
 | Isian | Nilai |
 | --- | --- |
 | `kambing` | `1` (versi format) |
-| `for` | `"farmer"` |
+| `for` | `"farmer"` (petani) atau `"goat"` (kambing) |
 | `name` | 1 sampai 24 huruf |
+| `colors` | Warna `#rrggbb` untuk setiap kelompok warna |
+| `hide` | Daftar bagian yang disembunyikan |
+| `headScale` | Ukuran kepala |
+| `add` | Bentuk tambahan pada setiap sendi |
+
+Pilihan untuk petani:
+
+| Isian | Nilai |
+| --- | --- |
 | `body` | `"stout"` (gemuk, nilai awal) atau `"slim"` |
 | `headScale` | `0.8` sampai `1.1`, atau `1.25` tanpa topi |
-| `colors` | Warna `#rrggbb` untuk `skin`, `forearm`, `calf`, `foot`, `hair`, `shirt`, `hem`, `collar`, `sash`, `sarong`, `trousers`, `cuffs`, `hat`, `sandals`, `straps`, `pole`, `hoop`, `knot`, `cords` |
+| `colors` | `skin`, `forearm`, `calf`, `foot`, `hair`, `shirt`, `hem`, `collar`, `sash`, `sarong`, `trousers`, `cuffs`, `hat`, `sandals`, `straps`, `pole`, `hoop`, `knot`, `cords` |
 | `hide` | `hat`, `hair`, `brows`, `eyes`, `nose`, `moustache`, `mouth`, `sash`, `sarong`, `collar`, `cuffs`, `toes`, `sandals` |
-| `add` | Bentuk tambahan pada `head`, `chest`, `upperArm`, `foreArm`, `thigh`, `shin` |
+| `add` | `head`, `chest`, `upperArm`, `foreArm`, `thigh`, `shin` |
+
+Pilihan untuk kambing:
+
+| Isian | Nilai |
+| --- | --- |
+| `horns` | `"sweep"` (nilai awal), `"curl"`, `"ram"`, `"heart"` atau `"spire"` |
+| `fur` | Pola bulu: `"patches"` (nilai awal), `"plain"`, `"badger"`, `"latte"`, `"flower"` atau `"royal"` |
+| `mood` | `[bukaan mata, kemiringan kelopak, ukuran pupil]`: `0` sampai `1.1`, `-0.4` sampai `0.4`, `0.2` sampai `0.55` |
+| `headScale` | `0.8` sampai `1.15` |
+| `colors` | `coat`, `belly`, `patch`, `beard`, `tuft`, `horn`, `tip`, `scarf`, `trim`, `eye`, `nose`, `bell`, `ring` |
+| `hide` | `horns`, `eyes`, `brows`, `mouth`, `beard`, `tuft`, `scarf`, `bell`, `crown`, `ring` |
+| `add` | `body`, `head`, `ear`, `tail`, `frontLeg`, `backLeg`, `frontShin`, `backShin` |
 
 Setiap bentuk memakai satu jenis:
 
@@ -126,9 +149,9 @@ Isian lain untuk bentuk:
 - `turn`: putaran dalam derajat.
 - `size`: skala.
 - `mirror`: `true` menambah salinan di sisi lain.
-- `side`: `"L"` atau `"R"`, hanya untuk satu lengan atau kaki. Tanpa `side`, bentuk muncul di kedua sisi.
+- `side`: `"L"` atau `"R"`, hanya untuk satu lengan, kaki atau telinga. Tanpa `side`, bentuk muncul di kedua sisi.
 
-Untuk lengan dan kaki, tulis `at` dan `turn` seperti untuk sisi kanan (`+x` ke arah luar). Game mencerminkannya untuk sisi kiri, juga pada `side: "L"`.
+Untuk lengan, kaki dan telinga, tulis `at` dan `turn` seperti untuk sisi kanan (`+x` ke arah luar). Game mencerminkannya untuk sisi kiri, juga pada `side: "L"`.
 
 Batas: 8 KB, 48 bentuk dan 4.000 segitiga per mod.
 
