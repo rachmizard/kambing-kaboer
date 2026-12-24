@@ -988,21 +988,39 @@ async function loadCast(){ // index.json lists the ids, in the order of the pick
   if(state==='menu'||state==='vsmenu') wear(); manShop(); shop(); } // in a run the look waits for the next one
 function tryMod(raw){ const m=readMod(raw); if(m.errors.length) return m.errors; CAST[raw.for].set('test',m.look); KINDS[raw.for].choose('test'); if(worn[raw.for]!==m.look) wear(); manShop(); shop(); return 'ok'; } // for ?debug: wear a mod that is not in a file yet
 
-/* ---------- Sound: synthesised, no files ---------- */
+/* ---------- Sound effects: synthesised, no files ---------- */
 let ac,master,music,noise; const N=n=>440*2**((n-69)/12);
-function audio(){ if(ac){ if(ac.state!=='running') ac.resume().catch(()=>{}); return; }
+function audio(){ if(ac){ if(ac.state!=='running'&&!document.hidden) ac.resume().catch(()=>{}); return loadMusic(); }
   try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
-  master=ac.createGain(); master.gain.value=save.mute?0:.55; master.connect(ac.destination); music=ac.createGain(); music.gain.value=.42; music.connect(master);
-  noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; ac.resume().catch(()=>{}); }
+  master=ac.createGain(); master.gain.value=save.mute?0:.55; master.connect(ac.destination); music=ac.createGain(); music.gain.value=.7; music.connect(master);
+  noise=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; ac.resume().catch(()=>{}); loadMusic(); }
 function tone(f,t,len,type='triangle',vol=.3,to=f,out=master){ if(!ac) return; const o=ac.createOscillator(),g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(to!==f) o.frequency.exponentialRampToValueAtTime(to,t+len); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.006); g.gain.exponentialRampToValueAtTime(.0008,t+len); o.connect(g).connect(out); o.start(t); o.stop(t+len+.02); }
 function hiss(t,len,freq,vol,out=master){ if(!ac) return; const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(); s.buffer=noise; f.type='bandpass'; f.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0008,t+len); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t+len); }
 function bleat(len=.55,base=430){ if(!ac) return; const t=ac.currentTime,o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),am=ac.createGain(),f=ac.createBiquadFilter(),g=ac.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(base,t); o.frequency.linearRampToValueAtTime(base*.8,t+len); l.frequency.value=11; lg.gain.value=.45; am.gain.value=.55; l.connect(lg).connect(am.gain); f.type='bandpass'; f.frequency.value=1250; f.Q.value=1.4; g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.55,t+.04); g.gain.setValueAtTime(.5,t+len*.7); g.gain.linearRampToValueAtTime(.0001,t+len); o.connect(f).connect(am).connect(g).connect(master); o.start(t); l.start(t); o.stop(t+len); l.stop(t+len); }
 let streak=0,streakT=0;
 const sfx={ cob(){ const n=[72,74,76,79,81,84,86,88]; tone(N(n[Math.min(streak,7)]),ac?.currentTime||0,.13,'triangle',.22); }, jump(){ tone(260,ac?.currentTime||0,.18,'square',.07,620); }, slide(){ hiss(ac?.currentTime||0,.3,900,.35); }, power(){ [72,76,79,84].forEach((n,i)=>tone(N(n),(ac?.currentTime||0)+i*.07,.2,'square',.09)); }, bump(){ tone(150,ac?.currentTime||0,.2,'sine',.6,60); bleat(.28,500); }, crash(){ hiss(ac?.currentTime||0,.35,500,.9); tone(120,ac?.currentTime||0,.4,'sine',.8,40); setTimeout(()=>bleat(.8,400),220); } };
-const TUNE=[76,0,79,0,81,79,76,0,72,0,74,76,0,74,72,0, 69,0,72,0,74,72,69,0,67,69,72,0,74,0,0,0, 76,0,79,81,0,84,81,79,76,0,79,0,81,0,79,76, 74,72,69,0,72,0,74,76,72,0,0,67,69,0,72,0], BASS=[48,48,45,45,53,53,43,48];
-let beatT=0,beat=0;
-function band(){ if(!ac||ac.state!=='running'||state!=='run') return; const step=.118; if(beatT<ac.currentTime-.3) beatT=ac.currentTime+.05;
-  while(beatT<ac.currentTime+.16){ const i=beat%64,n=TUNE[i]; if(n){ tone(N(n),beatT,.26,'triangle',.3,undefined,music); tone(N(n+12),beatT,.09,'sine',.16,undefined,music); } if(i%4===0) tone(N(BASS[i/8|0]+(i%8?7:0)),beatT,.3,'triangle',.42,undefined,music); if(i%8===0) tone(140,beatT,.13,'sine',.6,48,music); if(i%8===4) hiss(beatT,.09,1800,.35,music); if(i%2) hiss(beatT,.035,7000,.16,music); beat++; beatT+=step; } }
+/* ---------- Music: one track for the menus, one for a run (public/sounds, credits in README) ----------
+   loop: seconds in the file that repeat; what comes before plays once. The files are cut so that both ends match. */
+const TRACKS={lobby:{url:'sounds/lobby.mp3',loop:[18.9,50.9]},run:{url:'sounds/run.mp3',loop:[8.3,40.3]}}, OPEN=18000;
+let playing=null, scene0=''; // playing: the track you hear {name,src,g,f}
+function loadMusic(){ if(save.mute) return; for(const k in TRACKS){ const t=TRACKS[k];
+  t.bytes??=fetch(t.url).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).catch(()=>{ t.bytes=null; });
+  if(ac&&!t.buf&&!t.busy){ t.busy=true; t.bytes.then(b=>b&&ac.decodeAudioData(b)).then(b=>{ t.busy=false; if(b){ t.buf=b; scene0=''; } else t.bytes=null; },()=>{ t.busy=false; t.bytes=null; }); } } }
+const glide=(p,v,at,len)=>{ p.cancelScheduledValues(at); p.setTargetAtTime(v,at,len/3); }; // reaches v in about len seconds, from wherever it is now
+function fadeOut(len){ if(!playing) return; const {src,g,f}=playing, t=ac.currentTime; glide(g.gain,0,t,len); glide(f.frequency,350,t,len); src.stop(t+len*2.5); playing=null; }
+function fadeIn(name,wait,len){ const {buf,loop}=TRACKS[name]; if(!buf) return; const src=ac.createBufferSource(), g=ac.createGain(), f=ac.createBiquadFilter(), t=ac.currentTime+wait;
+  src.buffer=buf; src.loop=true; [src.loopStart,src.loopEnd]=loop; f.type='lowpass'; f.frequency.value=700; g.gain.value=0; src.connect(f).connect(g).connect(music); src.start(t); glide(g.gain,1,t,len); glide(f.frequency,OPEN,t,len); playing={name,src,g,f}; }
+/* Which music fits the moment. Runs every frame and acts only on a change.
+   Menu to run: the menu track sinks away, a short breath, then the run track rises. A chase stays quiet during 3-2-1.
+   Pause and results: the run track goes on, soft and muffled, so running again just opens it up. */
+function dj(){ if(!ac||ac.state!=='running') return; const now=state==='run'?'run':state==='count'?'quiet':state==='pause'||state==='dead'||state==='over'?'hush':'lobby'; if(now===scene0) return; scene0=now;
+  if(now==='quiet') return fadeOut(1.6);
+  if(now==='hush'){ if(playing?.name==='run'){ glide(playing.g.gain,.4,ac.currentTime,.8); glide(playing.f.frequency,600,ac.currentTime,.8); } else fadeOut(.8); return; }
+  if(playing?.name===now){ glide(playing.g.gain,1,ac.currentTime,.7); glide(playing.f.frequency,OPEN,ac.currentTime,.7); return; }
+  const from=playing; fadeOut(1); fadeIn(now,from?.7:.1,1.5); }
+for(const e of ['pointerup','touchend','keydown']) addEventListener(e,()=>audio(),true); // browsers allow sound only after a first tap or key
+document.addEventListener('visibilitychange',()=>{ if(ac) (document.hidden?ac.suspend():ac.resume()).catch(()=>{}); });
+loadMusic();
 
 /* ---------- Level builder. It always keeps one lane clear or passable (the "safe" lane). ---------- */
 let state='menu', dist=0, speed=START_SPEED, things=[], decor=[], cobs=[], path=[], rowAt, safe, busy, nextPower, side, streetAt, poleAt, flagAt, gateAt, rowN;
@@ -1055,7 +1073,7 @@ function fresh(){ wear();
 }
 const say=(t,s=1.4)=>{ $('say').textContent=T(t); $('say').classList.add('on'); sayT=s; };
 const show=id=>{ for(const s of ['menu','vs','hud','paused','over']) $(s).hidden=!(s===id||(s==='hud'&&(id==='paused'))); $('lang').hidden=id!=='menu'&&id!=='vs'; };
-function start(){ audio(); vs=null; hudMode(); fresh(); state='run'; swing=0; manZ=4.4; chase=0; P.t=0; build(); show('hud'); bleat(.5); beat=0; hud(true); }
+function start(){ audio(); vs=null; hudMode(); fresh(); state='run'; swing=0; manZ=4.4; chase=0; P.t=0; build(); show('hud'); bleat(.5); hud(true); }
 function menu(){ vs=null; state='menu'; fresh(); swing=0; show('menu'); shop(); }
 function end(msg,t){ if(state!=='run') return; if(vs) return vsHit(t); state='dead'; deadT=0; why=msg; shake=calm?0:.5; sfx.crash(); puff(16,P.x,P.y+.8,-dist-.6,['#fff6df','#ffc928','#e0342b']); }
 function results(){ const s=Math.floor(score), rec=s>save.best; save.best=Math.max(s,save.best); save.bank+=got; save.runs++; store(); state='over';
@@ -1263,8 +1281,9 @@ function pose(dt){
 let hudT=0; function hud(force){ hudT++; if(!force&&hudT%4) return; if(vs) return vsHud(); $('score').textContent=fmt(Math.floor(score)); $('cobs').textContent=got; const ks=Object.keys(power), el=$('pows'); if(el.dataset.k!==ks.join()){ el.dataset.k=ks.join(); el.innerHTML=ks.map(k=>`<div>${T(POWERS[k])}${k==='shield'?'':'<i></i>'}</div>`).join(''); } ks.forEach((k,i)=>{ const b=el.children[i].querySelector('i'); if(b) b.style.transform=`scaleX(${clamp(power[k]/POWER_TIME,0,1)})`; }); }
 function tick(dt){
   if(vs) vsTick(dt);
+  dj();
   if(state==='menu'||state==='vsmenu') warm();
-  if(state==='run'){ const n=Math.max(1,Math.ceil(dt/.009)); for(let i=0;i<n&&state==='run';i++) step(dt/n); build(); drop(things,12); drop(decor,14); if(!vs) hints(); hud(); band(); while(path.length>(vs?70:40)) { path.shift(); hintN=9; } }
+  if(state==='run'){ const n=Math.max(1,Math.ceil(dt/.009)); for(let i=0;i<n&&state==='run';i++) step(dt/n); build(); drop(things,12); drop(decor,14); if(!vs) hints(); hud(); while(path.length>(vs?70:40)) { path.shift(); hintN=9; } }
   if(state==='dead'){ deadT+=dt; if(deadT>1.35) results(); } if(state==='over'&&vs) deadT+=dt;
   if(sayT>0&&(sayT-=dt)<=0) $('say').classList.remove('on');
   if(state!=='pause') pose(dt);
@@ -1321,7 +1340,7 @@ $('tovs').onclick=()=>{ audio(); vsMenu(); }; $('vsback').onclick=()=>{ if(net.o
 $('bot').onclick=()=>{ audio(); netQuit(); tally.me=tally.opp=0; vsStart(want,Math.random()*1e9|0,false); };
 function vsStart(r,seed,online){
   vs={role:r,seed,net:online,t:0,slow:0,st:0,ammo:1,corn:0,shotN:0,out:[],res:null,ready:3.2,opp:{d:r==='goat'?0:HEAD_START,x:0,y:0,vy:0,v:0,lane:1,aim:0,ground:true,slide:false,slow:0,st:0,ammo:1,next:6,sl:0,err:0}};
-  state='count'; fresh(); swing=0; P.t=0; build(); hudMode(); show('hud'); vsHud(); beat=0; danger.visible=false;
+  state='count'; fresh(); swing=0; P.t=0; build(); hudMode(); show('hud'); vsHud(); danger.visible=false;
 }
 function vsHud(){ if(!vs) return; const left=Math.max(0,Math.ceil(VS_TIME-vs.t)), g=Math.max(0,gapNow()); $('score').textContent=(left/60|0)+':'+String(left%60).padStart(2,'0'); $('cobs').textContent=T('{n} of {m}',{n:vs.corn,m:AMMO_CORN});
   $('gap').textContent=T(vs.role==='goat'?'Farmer {n} m behind':'Goat {n} m ahead',{n:Math.round(g)}); $('near').style.transform=`scaleX(${clamp(1-g/36,.02,1)})`; if($('pows').firstChild) { $('pows').textContent=''; $('pows').dataset.k=''; }
@@ -1449,7 +1468,7 @@ $('lang').onclick=()=>{ save.lang=save.lang==='id'?'en':'id'; store(); retext();
 
 menu(); manShop(); loadCast(); size(); $('play').disabled=$('tovs').disabled=false; shop(); requestAnimationFrame(t=>{ last=t; loop(t); });
 { const c=hashCode(); if(c) invited(c); }
-if(new URLSearchParams(location.search).has('debug')) window.kambing={mod:tryMod,vsBot:()=>$('bot').click(),useItem,tick,render:()=>renderer.render(scene,camera),stop:()=>auto=false,start,move,jump,slide,P,get:()=>({state,dist,speed,score,got,path,why,things,power,vs,shots,info:renderer.info.render}),set:o=>{ if('speed' in o) speed=o.speed; if(o.power) Object.assign(power,o.power); if(o.runs!==undefined) save.runs=o.runs; }};
+if(new URLSearchParams(location.search).has('debug')) window.kambing={mod:tryMod,vsBot:()=>$('bot').click(),useItem,tick,render:()=>renderer.render(scene,camera),stop:()=>auto=false,start,move,jump,slide,P,get:()=>({state,dist,speed,score,got,path,why,things,power,vs,shots,music:playing&&{name:playing.name,gain:playing.g.gain.value,cut:playing.f.frequency.value},scene:scene0,ac,out:master,info:renderer.info.render}),set:o=>{ if('speed' in o) speed=o.speed; if(o.power) Object.assign(power,o.power); if(o.runs!==undefined) save.runs=o.runs; }};
 }
 </script>
 </body>

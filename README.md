@@ -174,3 +174,12 @@ Semua berkas di `public/mods` bisa dilihat umum setelah game dipasang. Lawan di 
 - `public/mods/`: karakter tambahan. `index.json` berisi daftar dan urutannya.
 - `public/live.js`: koneksi dari game ke server.
 - `public/three.min.js`: pustaka three.js r128, lisensi MIT.
+
+## Musik
+
+| Dipakai di | Lagu | Pembuat |
+|---|---|---|
+| Menu (`sounds/lobby.mp3`) | [Chase Me](https://pixabay.com/music/cartoons-chase-me-366064/) | geoffharvey |
+| Saat lari (`sounds/run.mp3`) | [Guitar Kendang Dangdut Indonesia](https://pixabay.com/music/solo-guitar-guitar-kendang-dangdut-indonesia-121442/) | kakchastories |
+
+Kedua lagu dari Pixabay dengan Pixabay Content License, lalu dipotong agar bisa diulang. Keduanya terdaftar di Content ID, jadi video gameplay di YouTube bisa terkena klaim.
