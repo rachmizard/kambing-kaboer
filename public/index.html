@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400}
 .ui{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.ui button{pointer-events:auto}
+.ui button,.ui a,.ui input{pointer-events:auto}
 [hidden]{display:none!important}
 .go{background:var(--red);color:#fff;font-size:25px;padding:13px 40px 15px;border-radius:18px;box-shadow:0 6px 0 #97160f}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #97160f}
@@ -1132,7 +1132,7 @@ let hidAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidd
   st.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.changedTouches[0]; down(t.clientX,t.clientY); },{passive:false}); st.addEventListener('touchmove',e=>{ e.preventDefault(); const t=e.changedTouches[0]; drag(t.clientX,t.clientY); },{passive:false}); st.addEventListener('touchend',e=>{ e.preventDefault(); if(on) useItem(); on=false; },{passive:false});
   st.addEventListener('mousedown',e=>down(e.clientX,e.clientY)); addEventListener('mousemove',e=>drag(e.clientX,e.clientY)); addEventListener('mouseup',()=>on=false);
   addEventListener('keydown',e=>{ const k=e.key.toLowerCase(); if(state==='run'){ const f={arrowleft:()=>move(-1),a:()=>move(-1),arrowright:()=>move(1),d:()=>move(1),arrowup:jump,w:jump,' ':jump,arrowdown:slide,s:slide,e:useItem,enter:useItem,x:useItem,p:pause,escape:pause}[k]; if(f){ e.preventDefault(); if(!e.repeat) f(); } }
-    else if(k==='p'||k==='escape') resume(); else if(state==='menu'&&(k==='arrowleft'||k==='arrowright')) turn(k==='arrowleft'?-1:1); else if((k===' '||k==='enter')&&!['BUTTON','INPUT','A'].includes(e.target.tagName)){ e.preventDefault(); if(state==='menu') $('play').click(); else if(state==='over') start(); else resume(); } });
+    else if(k==='p'||k==='escape') resume(); else if(state==='menu'&&(k==='arrowleft'||k==='arrowright')) turn(k==='arrowleft'?-1:1); else if((k===' '||k==='enter')&&!['BUTTON','INPUT','A'].includes(e.target.tagName)){ e.preventDefault(); if(state==='menu') $('play').click(); else if(state==='over'){ if(!vs) start(); else if(!e.repeat&&deadT>.6) $('again').click(); } else resume(); } });
 }
 
 /* ---------- Goat vs farmer. One player runs, the other chases, on the same seeded course. ----------
@@ -1166,7 +1166,7 @@ function vsHit(t){ P.safe=1.25; vs.slow=SLOW; vs.st++; sfx.bump(); shake=calm?0:
   if(t){ if(t.y1<1.5||t.m.userData.n==='wash'){ t.gone=1; t.m.visible=false; } else { const p=path.find(p=>p.d>dist-3); if(p){ P.from=P.lane; P.lane=p.lane; } } } say(vs.role==='goat'?'Ouch!':'Aduh!',.7); }
 function vsRun(dt){ // called for every small physics step of my own player
   vs.t+=dt; vs.slow=Math.max(0,vs.slow-dt); const o=vs.opp; speed=vsSpeed(vs.role,vs.t,vs.slow,gapNow()); const was=dist; dist+=speed*dt;
-  if(vs.role==='man'){ dist=Math.max(was,Math.min(dist,o.d-1.05)); if(o.d-dist<1.5&&Math.abs(o.x-P.x)<.95&&Math.abs(o.y-P.y)<1.3) return vsEnd('caught'); }
+  if(vs.role==='man'){ dist=Math.max(was,Math.min(dist,o.d-1.05)); if(o.d-dist<1.5&&Math.abs(o.x-P.x)<.95&&Math.abs(o.y-P.y)<1.3&&(!vs.net||performance.now()-net.gotAt<400)) return vsEnd('caught'); } // online: only on fresh news of the goat
   for(const q of shots){ if(q.mine||q.gone) continue;
     if(q.kind==='sandal'){ if(q.d>=dist-.3){ if(Math.abs(q.x-P.x)<.95&&P.y<1&&P.slide<=0&&P.safe<=0){ vsHit(); say('Sandal hit!',.8); q.gone=1; } else if(q.d>dist+1.5) q.gone=1; } }
     else if(Math.abs(q.d-dist)<.6&&Math.abs(q.x-P.x)<.85&&P.y<.45&&P.safe<=0){ vsHit(); say('Slipped!',.8); q.gone=1; } }
@@ -1206,11 +1206,14 @@ function vsAgain(){ audio(); const next=vs.role==='goat'?'man':'goat'; if(!vs.ne
   $('again').disabled=true; $('again').textContent='Waiting for friend'; net.swap=!net.swap; net.rd++; const u={rdy:net.rd,res:null,m:null,s:null}; if(net.host){ u.rd=net.rd; u.seed=net.seed=Math.random()*1e9|0; } send(u); netPeers(); }
 
 /* ---------- Live connection. Everything travels as presence: my latest state, sent to whoever has the page open. ---------- */
-const net={room:null,on:false,phase:'off',me:'',opp:'',host:false,rd:0,seed:0,swap:false,first:'goat',lat:60,heard:0,hisTs:0,seen:0,clock:0,code:''};
+const net={room:null,on:false,phase:'off',me:'',opp:'',host:false,rd:0,seed:0,swap:false,first:'goat',lat:60,heard:0,hisTs:0,seen:0,clock:0,code:'',gotAt:0,base:null,turn:0};
 const send=p=>{ if(net.room) net.room.presence(p).catch(()=>{}); };
 const note=t=>$('vsnote').textContent=t;
 const CLEAR={k:null,inv:null,acc:null,opp:null,rd:null,rdy:null,seed:null,res:null,m:null,s:null,first:null,code:null};
 function netQuit(){ if(net.phase!=='off') send(CLEAR); net.phase='off'; net.on=false; net.opp=''; net.code=''; }
+// A player who is in another app is 'away': still in the group, but nobody can start a match with them.
+const waiting=()=>document.hidden?'away':'wait';
+document.addEventListener('visibilitychange',()=>{ if(!net.on||net.phase!=='wait') return; send({k:waiting(),inv:null,acc:null}); setTimeout(netPeers,0); });
 /* An invite link is this site's address plus #play-CODE. Both players wait under the same code, and only they are matched. */
 const PAGE=location.origin+location.pathname, ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const cleanCode=c=>{ c=String(c).toUpperCase(); return c.length===5&&[...c].every(x=>ABC.includes(x))?c:''; };
@@ -1231,11 +1234,11 @@ async function findFriend(code=''){
   if(state!=='vsmenu'||net.code!==code) return; net.on=true; net.phase='wait'; net.opp=''; tally.me=tally.opp=0; panel(true,!!code&&!joining);
   if(code&&!joining){ const u=PAGE+'#play-'+code.toLowerCase(); $('invcode').textContent=code; $('link').value=u; $('wa').href='https://wa.me/?text='+encodeURIComponent('Race me in Kambing Kabur! '+u+' (match code '+code+')'); }
   note(joining?'Joining match '+code+'. Waiting for your friend to be on the waiting screen.':code?'Send this link, then come back and keep this screen open.':'Looking for anyone who also tapped Quick match.');
-  setHash(code); send({...CLEAR,k:'wait',code,pref:chose?want:'any'}); netPeers(); }
+  setHash(code); send({...CLEAR,k:waiting(),code,pref:chose?want:'any'}); netPeers(); }
 $('friend').onclick=()=>findFriend(guest||myCode());
 function netPeers(){
   if(!net.on||!net.room) return; const all=net.room.peers(), mine=all.find(p=>p.sameTab); if(!mine) return; net.me=mine.peer; const by=id=>all.find(p=>p.peer===id), pr=mine.presence;
-  if(net.phase==='wait'){
+  if(net.phase==='wait'){ if(document.hidden) return;
     const free=all.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence.k==='wait'&&(p.presence.code||'')===net.code).sort((a,b)=>a.peer<b.peer?-1:1), a=pr.acc&&by(pr.acc);
     if(a&&a.presence.k==='play'&&a.presence.opp===net.me) return paired(a,false);
     if(pr.acc&&!(a&&a.presence.inv===net.me)) return send({acc:null});
@@ -1245,17 +1248,20 @@ function netPeers(){
     const c=free.find(p=>p.peer>net.me&&!p.presence.acc); if(c) send({inv:c.peer}); return;
   }
   if(net.phase==='play'){
-    const o=by(net.opp), q=o?.presence; if(!o||q.opp!==net.me&&net.met||q.k!=='play'&&net.met){ if(vs){ if(state==='over'){ vs.res='lost'; $('again').disabled=false; $('again').textContent=net.code?'Reconnect':'Find another player'; $('fbest').textContent='Your friend left the game.'; } else vsEnd('lost'); } net.phase='off'; net.on=false; send(CLEAR); return; }
+    const o=by(net.opp), q=o?.presence; if(!o||q.opp!==net.me&&net.met||q.k!=='play'&&net.met){ if(vs){ if(state==='over'){ vs.res='lost'; $('again').disabled=false; $('again').textContent=net.code?'Reconnect':'Find another player'; $('fbest').textContent='Your friend left the game.'; } else vsEnd('lost'); } else return findFriend(net.code); net.phase='off'; net.on=false; send(CLEAR); return; }
     if(q.opp===net.me) net.met=true;
-    const h=net.host?pr:q; if(state!=='count'&&state!=='run'&&pr.rdy===net.rd&&q.rdy===net.rd&&h.rd===net.rd&&net.begun!==net.rd){ net.begun=net.rd; const first=h.first==='man'?'man':'goat', hostRole=net.swap?(first==='goat'?'man':'goat'):first; net.hisTs=0; net.seen=0; net.heard=performance.now()+4000; vsStart(net.host?hostRole:hostRole==='goat'?'man':'goat',num(h.seed,0,1e9)|0,true); }
+    const h=net.host?pr:q; if(state!=='count'&&state!=='run'&&pr.rdy===net.rd&&q.rdy===net.rd&&h.rd===net.rd&&net.begun!==net.rd){ net.begun=net.rd; const first=h.first==='man'?'man':'goat', hostRole=net.swap?(first==='goat'?'man':'goat'):first; net.hisTs=0; net.seen=0; net.gotAt=0; net.base=null; net.heard=performance.now()+4000; vsStart(net.host?hostRole:hostRole==='goat'?'man':'goat',num(h.seed,0,1e9)|0,true); }
     if(vs?.net&&vs.role==='goat'&&state==='run'&&Array.isArray(q.res)&&q.res[0]===net.rd) return vsEnd(q.res[1]==='caught'?'caught':'away');
     if(vs?.net&&(state==='run'||state==='count')&&q.rdy===net.rd) netRead(q);
   }
 }
 function paired(p,host){ net.phase='play'; net.opp=p.peer; net.host=host; net.met=false; net.rd=1; net.begun=0; net.swap=false; const u={k:'play',opp:p.peer,rdy:1,inv:null,acc:null,res:null,m:null,s:null};
-  if(host){ const his=p.presence.pref, flip=r=>r==='goat'?'man':'goat', mine=chose?want:'any'; u.rd=1; u.seed=Math.random()*1e9|0; u.first=mine!=='any'&&mine!==his?mine:mine==='any'&&(his==='goat'||his==='man')?flip(his):pick(['goat','man']); } send(u); note('Player found!'); setTimeout(netPeers,0); }
+  if(host){ const his=p.presence.pref, flip=r=>r==='goat'?'man':'goat', mine=chose?want:'any'; u.rd=1; u.seed=Math.random()*1e9|0; u.first=mine!=='any'&&mine!==his?mine:mine==='any'&&(his==='goat'||his==='man')?flip(his):pick(['goat','man']); } send(u); note('Player found!'); setTimeout(netPeers,0);
+  const n=++net.turn; setTimeout(()=>{ if(net.phase==='play'&&net.turn===n&&!net.met) findFriend(net.code); },5000); } // the other player dropped out half way: wait again
 function netRead(q){
-  const m=q.m, o=vs.opp, now=performance.now(); if(Array.isArray(m)&&m[6]!==net.hisTs){ net.hisTs=num(m[6],0,1e12); net.gotAt=net.heard=now;
+  const m=q.m, o=vs.opp, now=performance.now(); if(Array.isArray(m)&&m[6]!==net.hisTs){ net.heard=now;
+    // After a stall old positions arrive in one burst. Skip those much later than usual (base: usual clock offset, drifting up slowly).
+    const late=now-num(m[6],0,1e12); net.base=Math.min((net.base??late)+4,late); if(late-net.base>250) return; net.hisTs=num(m[6],0,1e12); net.gotAt=now;
     if(num(m[7],0,1e12)>0){ const rtt=now-m[7]-num(m[8],0,5000); if(rtt>0&&rtt<1500) net.lat+=(rtt/2-net.lat)*.1; }
     const v=num(m[3],0,40), d=num(m[0],0,5000,o.d)+v*Math.min(.3,net.lat/1000); o.v=v; o.err=d-o.d; if(Math.abs(o.err)>9){ o.d=d; o.err=0; }
     o.aim=(num(m[1],0,2,1)-1)*LANE; o.ty=num(m[2],0,9); o.ground=!(m[4]&1); o.slide=!!(m[4]&2); o.vy=num(m[5],-30,30); o.slow=m[4]&4?1:0; o.st=num(m[9],0,999)|0; }
