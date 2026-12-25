@@ -4,7 +4,9 @@
 
 Game lari 3D dengan mode **Goat vs farmer** untuk dua pemain. Pemain tidak perlu akun. Tautan undangan cukup. Teks game tersedia dalam bahasa Inggris dan Indonesia (gaya Betawi). Ganti lewat tombol **EN/ID** di menu.
 
-Server ini menyajikan game dan meneruskan posisi pemain. Server tidak menyimpan data. Jagung dan skor terbaik tersimpan di browser setiap pemain.
+Server ini menyajikan game, meneruskan posisi pemain dan menghitung pemain yang online. Server tidak menyimpan data. Jagung dan skor terbaik tersimpan di browser setiap pemain.
+
+Kedua menu menampilkan jumlah pemain online. Setiap orang yang membuka game dihitung, termasuk yang bermain sendiri atau sedang bertanding. Layar yang ditinggal lebih dari 30 detik tidak dihitung, kecuali sedang menunggu lawan atau bertanding.
 
 ## Coba di komputer Anda
 
@@ -26,7 +28,7 @@ Untuk memasang versi baru:
 2. Jalankan `npx wrangler@4 login` satu kali.
 3. Jalankan `npm run deploy`.
 
-Pemasangan memutus pertandingan yang sedang berjalan. Paket gratis Cloudflare punya batas harian. Jika batas itu habis, mode dua pemain bisa berhenti sampai pukul 07.00 WIB.
+Pemasangan memutus pertandingan yang sedang berjalan. Paket gratis Cloudflare punya batas harian. Setiap game yang terbuka ikut memakai batas itu. Jika batas itu habis, mode dua pemain bisa berhenti sampai pukul 07.00 WIB.
 
 ## Pilihan A: Render (tanpa mengelola server)
 
@@ -84,7 +86,7 @@ Lalu tambahkan bagian ini ke situs Nginx Anda:
 | --- | --- | --- |
 | `PORT` | `3000` | Port server |
 | `PUBLIC_URL` | otomatis | Alamat untuk gambar pratinjau di WhatsApp |
-| `MAX_PLAYERS` | `1000` | Jumlah pemain terhubung paling banyak |
+| `MAX_PLAYERS` | `1000` | Jumlah pemain terhubung paling banyak, termasuk yang hanya membuka menu |
 
 ## Membuat karakter sendiri (mod)
 

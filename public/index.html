@@ -151,11 +151,17 @@ h1,h2,.num,.go{font-family:Chango,"Baloo 2",system-ui,sans-serif;font-weight:400
 <section class="ui sheet" id="over" hidden><div><h2 id="why">Caught!</h2><div class="num" id="fscore">0</div><p id="fbest"></p><p id="fcorn"></p><button class="go" id="again">Run again</button><button class="alt" id="home">Choose a goat</button></div></section>
 
 <style>
-#lang{position:fixed;top:max(8px,env(safe-area-inset-top));right:62px;display:flex;align-items:center;font-size:14px;font-weight:800;line-height:1;padding:0}
+#bar{position:fixed;top:max(8px,env(safe-area-inset-top));right:62px;display:flex;align-items:center;gap:10px;pointer-events:none}
+#online{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;background:var(--cream);font-size:14px;font-weight:800;line-height:1;white-space:nowrap}
+#online i{width:9px;height:9px;border-radius:50%;background:#4faa3c}
+#lang{pointer-events:auto;display:flex;align-items:center;font-size:14px;font-weight:800;line-height:1;padding:0}
 #lang span{padding:7px 9px;background:var(--cream);color:var(--ink)}#lang span:first-child{border-radius:10px 0 0 10px}#lang span:last-child{border-radius:0 10px 10px 0}
 #lang .on{background:var(--ink);color:var(--cream)}
+/* small phones: the title goes below the bar, and the narrowest keep clear of the corn count */
+@media(max-height:560px) and (max-width:640px){#menu h1{margin-top:38px}}
+@media(max-width:359px){#bar{gap:5px}#online{padding:7px}#online i{display:none}}
 </style>
-<button id="lang" hidden><span>EN</span><span>ID</span></button>
+<div id="bar" hidden><div id="online" hidden><i></i><span id="onlinen"></span></div><button id="lang"><span>EN</span><span>ID</span></button></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="corn" viewBox="0 0 24 24"><path d="M12 1c4 0 6 5 6 10s-2 9-6 9-6-4-6-9S8 1 12 1z" fill="#ffc928" stroke="#3a1730" stroke-width="1.6"/><path d="M9 4v14M12 2v17M15 4v14M7 8h10M6.500 12h11M7 16h10" stroke="#d98f0a" stroke-width="1.100"/><path d="M12 23C6 22 3 17 3.500 10c4 2 7 6 8.500 11 1.500-5 4.500-9 8.500-11C21 17 18 22 12 23z" fill="#4faa3c" stroke="#3a1730" stroke-width="1.600" stroke-linejoin="round"/></symbol></svg>
 
@@ -194,7 +200,7 @@ const ID={
   'Previous goat':'Kambing sebelumnya','Next goat':'Kambing berikutnya','Loading the kampung…':'Bentar, kampungnya lagi disiapin…',
   'The 3D library did not load. Check the connection and reopen.':'Pustaka 3D-nya kagak kebuka. Cek internet lo, terus buka lagi.',
   'Run':'Gas!','Unlock':'Buka','Goat vs farmer':'Kambing vs petani','Swipe left or right to dodge, up to jump, down to slide. Arrow keys work too.':'Geser kiri kanan buat ngeles, ke atas buat lompat, ke bawah buat nyelosor. Tombol panah juga bisa.',
-  'Best run {n}':'Rekor lo {n}','Ready to escape':'Udah siap kabur','{n} corn to unlock, you have {b}':'Butuh {n} jagung, lo baru punya {b}','Turn sound on':'Nyalain suara','Turn sound off':'Matiin suara',
+  'Best run {n}':'Rekor lo {n}','Ready to escape':'Udah siap kabur','{n} corn to unlock, you have {b}':'Butuh {n} jagung, lo baru punya {b}','Turn sound on':'Nyalain suara','Turn sound off':'Matiin suara','{n} online':'{n} online',
   // goat vs farmer menu
   'Who are you?':'Lo jadi siapa?','Goat':'Kambing','Farmer':'Petani','Escape for 75 seconds. Drop banana peels.':'Kabur 75 detik. Tebarin kulit pisang.','Catch the goat. Throw your sandals.':'Tangkep kambingnya. Timpuk pake sendal.',
   'Previous farmer':'Petani sebelumnya','Next farmer':'Petani berikutnya','Play with a friend':'Main bareng temen','Play the computer':'Lawan komputer','Match code':'Kode main','Join':'Ikut','Invite link':'Link undangan',
@@ -1072,7 +1078,7 @@ function fresh(){ wear();
   Object.assign(P,{x:0,y:0,vy:0,lane:1,from:1,ground:true,slide:0,safe:0,roll:0}); score=0;got=0;chase=0;power={};manZ=9;shake=0;deadT=0;hintN=0;streak=0; build();
 }
 const say=(t,s=1.4)=>{ $('say').textContent=T(t); $('say').classList.add('on'); sayT=s; };
-const show=id=>{ for(const s of ['menu','vs','hud','paused','over']) $(s).hidden=!(s===id||(s==='hud'&&(id==='paused'))); $('lang').hidden=id!=='menu'&&id!=='vs'; };
+const show=id=>{ for(const s of ['menu','vs','hud','paused','over']) $(s).hidden=!(s===id||(s==='hud'&&(id==='paused'))); $('bar').hidden=id!=='menu'&&id!=='vs'; };
 function start(){ audio(); vs=null; hudMode(); fresh(); state='run'; swing=0; manZ=4.4; chase=0; P.t=0; build(); show('hud'); bleat(.5); hud(true); }
 function menu(){ vs=null; state='menu'; fresh(); swing=0; show('menu'); shop(); }
 function end(msg,t){ if(state!=='run') return; if(vs) return vsHit(t); state='dead'; deadT=0; why=msg; shake=calm?0:.5; sfx.crash(); puff(16,P.x,P.y+.8,-dist-.6,['#fff6df','#ffc928','#e0342b']); }
@@ -1464,6 +1470,8 @@ function netSend(dt){ if(state!=='run'||(net.clock-=dt)>0) return; net.clock=.04
 { const w=document.createElement('div'); w.id='wallet'; const b=document.createElement('button'); b.id='snd'; $('menu').append(w,b);
   const draw=()=>{ w.innerHTML='<svg class="ic"><use href="#corn"/></svg> '+fmt(save.bank); b.setAttribute('aria-label',T(save.mute?'Turn sound on':'Turn sound off')); b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path fill="none" d="'+(save.mute?'M16 9.500l5 5M21 9.500l-5 5':'M15.500 9a4 4 0 010 6M18 6a8 8 0 010 12')+'"/></svg>'; };
   b.onclick=()=>{ save.mute=!save.mute; store(); audio(); if(master) master.gain.value=save.mute?0:.55; draw(); }; draw(); const old=shop; shop=()=>{ old(); draw(); }; }
+/* ---------- Players online, on both menus. Hidden while the server cannot be reached. ---------- */
+(async()=>{ try{ (await window.claude?.use?.('online'))?.onCount(n=>{ $('online').hidden=!(n>0); if(n>0) txt('onlinen','{n} online',{n}); }); }catch(e){} })();
 $('lang').onclick=()=>{ save.lang=save.lang==='id'?'en':'id'; store(); retext(); shop(); share(); };
 
 menu(); manShop(); loadCast(); size(); $('play').disabled=$('tovs').disabled=false; shop(); requestAnimationFrame(t=>{ last=t; loop(t); });
