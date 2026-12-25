@@ -22,10 +22,10 @@ Env vars: `PORT`, `PUBLIC_URL` (base URL for the link preview image), `MAX_PLAYE
 
 ## Architecture
 
-- `relay.js`: the match relay (groups, visibility, limits, reconnect grace). No game logic, no persistence. Shared by both servers.
+- `relay.js`: the match relay (groups, visibility, limits, reconnect grace) and the number of players online (`{t:'count', n}`: every open socket, sent on connect and at most once a second after a change). No game logic, no persistence. Shared by both servers.
 - `server.js`: Node server: static files plus the relay at `/live`.
 - `worker.js` + `wrangler.jsonc`: the live Cloudflare version. One Durable Object (`all`) runs the relay in memory with plain `accept()`; do not switch to hibernation without persisting relay state. Workers cannot send WebSocket pings, so it sends `{t:'beat'}` and `live.js` answers with `ping`.
-- `public/live.js`: client transport. Exposes `window.claude.use('room')`, returning `{ peers, onPeers, presence }`. The game only talks to this interface.
+- `public/live.js`: client transport. Exposes `window.claude.use('room')`, returning `{ peers, onPeers, presence }`, and `use('online')`, returning `{ onCount }`. The game only talks to this interface. Every page connects at load for the count. An idle page (no `k` in its state) pings rarely and disconnects after 30 s in the background, to save the Cloudflare daily limit; keep it that way. Going from idle to looking for a match reopens a quiet or missing socket at once (`fresh()`).
 - `public/index.html`: the whole game (CSS, markup, script), split by `/* ---------- Section ---------- */` comments. Gameplay constants are under **Tuning**.
 
 ### Server constraints

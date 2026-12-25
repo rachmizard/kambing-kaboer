@@ -7,6 +7,7 @@ const MAX_IN_MATCH = 8;        // people waiting under one match code
 const MAX_BYTES = 4096;        // largest message a player may send
 const MAX_PER_SECOND = 60;     // messages per player; more are dropped
 const GRACE_MS = 5000;         // time to reconnect before the other player is told
+const COUNT_MS = 1000;         // a new player count goes out at most this often
 
 module.exports = { MAX_BYTES, createRelay };
 
@@ -15,6 +16,10 @@ function createRelay(maxPlayers) {
   const players = new Map(); // id -> { id, sock, state, group, told, left }
   const groups = new Map();  // code -> Set of players
   const tell = (p, msg) => { if (p.sock) p.sock.send(JSON.stringify(msg)); };
+  // Everyone connected counts, in a match or not. A player who may still reconnect does not, or a page reload would count twice.
+  let counting = null;
+  const online = () => { let n = 0; for (const p of players.values()) if (p.sock) n++; return { t: 'count', n }; };
+  const recount = () => { counting ??= setTimeout(() => { counting = null; const msg = online(); for (const p of players.values()) tell(p, msg); }, COUNT_MS); };
 
   function leave(p) {
     const g = groups.get(p.group); if (!g) return;
@@ -50,12 +55,12 @@ function createRelay(maxPlayers) {
           const id = crypto.createHash('sha256').update(m.key).digest('hex').slice(0, 16); clearTimeout(hello);
           me = players.get(id); if (me) { clearTimeout(me.left); const old = me.sock; me.sock = sock; if (old && old !== sock) old.kill(); }
           else { if (players.size >= maxPlayers) { me = null; return sock.close(4002); } me = { id, sock, state: {}, group: null, told: null }; players.set(id, me); }
-          tell(me, { t: 'you', id }); if (me.group !== null) tell(me, { t: 'here', peers: [...groups.get(me.group)].filter(o => o !== me).map(o => [o.id, view(o, me)]) }); return;
+          tell(me, { t: 'you', id }); tell(me, online()); recount(); if (me.group !== null) tell(me, { t: 'here', peers: [...groups.get(me.group)].filter(o => o !== me).map(o => [o.id, view(o, me)]) }); return;
         }
         if (m.t === 'ping') return tell(me, { t: 'pong' });
         if (m.t === 'state' && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) update(me, m.p);
       },
-      closed() { clearTimeout(hello); if (!me || me.sock !== sock) return; const p = me; p.sock = null; p.left = setTimeout(() => { leave(p); players.delete(p.id); }, GRACE_MS); },
+      closed() { clearTimeout(hello); if (!me || me.sock !== sock) return; const p = me; p.sock = null; recount(); p.left = setTimeout(() => { leave(p); players.delete(p.id); }, GRACE_MS); },
     };
   }
   return { connect };
